@@ -17,6 +17,12 @@ describe("nginx.conf", () => {
     expect(conf).toMatch(/gzip_types[^;]*text\/css/);
   });
 
+  it("also compresses the fonts (TTF is uncompressed: gzip takes ~40% off the title font) and the JSON", () => {
+    const types = conf.match(/gzip_types([^;]*);/)![1];
+    for (const type of ["font/ttf", "application/x-font-ttf", "font/otf", "application/json", "image/svg+xml"]) expect(types, type).toContain(type);
+    expect(conf).toMatch(/gzip_comp_level\s+[5-9];/);
+  });
+
   it("caches the frames and the hashed build assets for a year, immutable", () => {
     for (const location of ["/frames/", "/_next/static/"]) {
       expect(block(location)).toMatch(/Cache-Control\s+"public, max-age=31536000, immutable"/);

@@ -1,4 +1,5 @@
 import { damp } from "../scroll/math";
+import { frameLoop } from "./frame-loop";
 import { ensureSmoothScroll } from "./smooth-scroll";
 import { stageEdge, stageProgress, stageWrapperHeight } from "./stage-progress";
 
@@ -36,25 +37,28 @@ export function measureStageProgress(wrapper: HTMLElement): number {
 /**
  * Liga um palco ao scroll: a cada quadro mede o progresso, suaviza e o publica em
  * `--p-<id>` (variável CSS), `window.__dynamo.progress[id]` e `onProgress`.
- * Devolve a função de limpeza.
+ * Vai no laço único de quadros: a medição (leitura) de todos os palcos acontece antes de qualquer gravação, então o
+ * navegador não precisa refazer estilo e layout no meio do quadro. Devolve a função de limpeza.
  */
 export function registerStage(el: HTMLElement, opts: { id: StageId; pinVh: number; onProgress: (p: number) => void }): () => void {
   ensureSmoothScroll();
   el.style.height ||= stageWrapperHeight(opts.pinVh);
   const dyn = (window.__dynamo ??= { progress: {}, history: [] });
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sticky = el.querySelector<HTMLElement>("[data-sticky]") ?? el;
 
   const born = performance.now();
-  let last = born;
   let current = measureStageProgress(el);
   let emitted = Number.NaN;
   let emittedEdge = Number.NaN;
-  let raf = 0;
+  let target = current;
+  let top = el.getBoundingClientRect().top;
+  let viewportHeight = window.innerHeight;
 
-  const emit = (p: number) => {
+  /** Publica o progresso e o topo do palco; devolve se algo mudou. */
+  const emit = (p: number, edge: number): boolean => {
     // A seção que desliza por cima da anterior se move com o progresso parado em 0: o topo também é uma mudança a publicar.
-    const edge = stageEdge(el.getBoundingClientRect().top, window.innerHeight);
-    if (Math.abs(p - emitted) < 1e-5 && Math.abs(edge - emittedEdge) < 1e-4) return;
+    if (Math.abs(p - emitted) < 1e-5 && Math.abs(edge - emittedEdge) < 1e-4) return false;
     emitted = p;
     emittedEdge = edge;
     (dyn.edge ??= {})[opts.id] = edge;
@@ -64,19 +68,22 @@ export function registerStage(el: HTMLElement, opts: { id: StageId; pinVh: numbe
     if (dyn.history.length > HISTORY_CAP) dyn.history.shift();
     opts.onProgress(p);
     listeners.forEach((notify) => notify());
+    return true;
   };
 
-  const tick = (now: number) => {
-    raf = requestAnimationFrame(tick);
-    const dt = Math.min((now - last) / 1000, 0.1);
-    last = now;
-    const target = measureStageProgress(el);
-    const snap = reduced || now - born < SNAP_MS || Math.abs(target - current) < 0.0004;
-    current = snap ? target : damp(current, target, DAMP_LAMBDA, dt);
-    emit(current);
-  };
-
-  emit(current);
-  raf = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(raf);
+  emit(current, stageEdge(top, viewportHeight));
+  return frameLoop().add({
+    read() {
+      const rect = el.getBoundingClientRect();
+      top = rect.top;
+      viewportHeight = window.innerHeight;
+      target = stageProgress(rect.top, rect.height, sticky.getBoundingClientRect().height);
+    },
+    write(now, dt) {
+      const snapping = reduced || now - born < SNAP_MS;
+      current = snapping || Math.abs(target - current) < 0.0004 ? target : damp(current, target, DAMP_LAMBDA, dt);
+      const changed = emit(current, stageEdge(top, viewportHeight));
+      return changed || current !== target || now - born < SNAP_MS;
+    },
+  });
 }

@@ -11,6 +11,8 @@ export type DrawPlan = { index: number; next: number; mix: number; crop: Crop };
 export interface StageRenderer {
   resize(width: number, height: number, dpr: number): void;
   draw(a: ImageBitmap, b: ImageBitmap, mix: number, crop: Crop): void;
+  /** Solta o que está na GPU (texturas dos frames); volta a ser preenchido no próximo `draw`. */
+  release?(): void;
   dispose(): void;
 }
 
@@ -27,6 +29,11 @@ export interface StageOptions {
 export interface StageHandle {
   setProgress(p: number): void;
   resize(): void;
+  /**
+   * Diz se o palco está perto da tela. Longe dela, os frames decodificados (e as texturas) são liberados e nada é
+   * desenhado; ao voltar, a janela é decodificada de novo a partir dos bytes já baixados.
+   */
+  setActive(active: boolean): void;
   dispose(): void;
   renderer: "webgl" | "canvas2d";
   /** Cena e câmera do renderer WebGL, onde os títulos 3D são adicionados. `null` no canvas 2D. */

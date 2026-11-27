@@ -9,7 +9,7 @@ import { stageWrapperHeight } from "@/lib/choreo/stage-progress";
  * Palco preso: um contêiner alto (a rolagem do palco) com um quadro `sticky` de 100svh dentro.
  * A altura vem do CSS, então o documento já tem o tamanho certo antes do JavaScript.
  */
-export function StageShell({ id, pinVh, onProgress, className, children, overlapVh = 0, edge, zIndex = 0 }: {
+export function StageShell({ id, pinVh, onProgress, onActiveChange, className, children, overlapVh = 0, edge, zIndex = 0 }: {
   id: StageId;
   pinVh: number;
   /** Sobreposição à seção anterior (svh): este palco começa `overlapVh` antes de o anterior acabar e desliza por cima dele. */
@@ -19,6 +19,8 @@ export function StageShell({ id, pinVh, onProgress, className, children, overlap
   /** Ordem de empilhamento (a seção que chega fica por cima da anterior). */
   zIndex?: number;
   onProgress?: (p: number) => void;
+  /** Avisa quando o palco chega perto da tela (até 1,5 tela de distância) e quando se afasta: quem tem frames pesados os solta ao se afastar. */
+  onActiveChange?: (active: boolean) => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -28,6 +30,17 @@ export function StageShell({ id, pinVh, onProgress, className, children, overlap
     callback.current = onProgress;
   });
   useEffect(() => registerStage(ref.current!, { id, pinVh, onProgress: (p) => callback.current?.(p) }), [id, pinVh]);
+
+  const activeCallback = useRef(onActiveChange);
+  useEffect(() => {
+    activeCallback.current = onActiveChange;
+  });
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => activeCallback.current?.(entries[entries.length - 1].isIntersecting), { rootMargin: "150% 0px" });
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section

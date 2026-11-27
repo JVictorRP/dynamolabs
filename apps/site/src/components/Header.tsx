@@ -6,12 +6,13 @@ export type NavLink = { href: string; label: string };
 
 /** Altura visual (px) de cada variante. O menu tem sempre `FULL_HEIGHT` de layout e varia só por `transform`: mexer na altura mudaria a posição dos itens a cada quadro (layout shift). */
 const FULL_HEIGHT = 80;
+// `perf-blur` e `perf-bar-*` são do modo leve (globals.css): sem o desfoque de fundo, a barra fica mais opaca.
 const VARIANT: Record<HeaderVariant, { height: number; bar: string; text: string }> = {
   transparent: { height: 80, bar: "bg-transparent", text: "text-white" },
-  glass: { height: 64, bar: "bg-void/55 backdrop-blur-md", text: "text-white" },
-  compact: { height: 56, bar: "bg-void/70 backdrop-blur-md", text: "text-white" },
-  light: { height: 56, bar: "bg-white/70 backdrop-blur-md", text: "text-graphite" },
-  "dark-glass": { height: 56, bar: "bg-void/60 backdrop-blur-md", text: "text-white" },
+  glass: { height: 64, bar: "perf-blur perf-bar-dark bg-void/55 backdrop-blur-md", text: "text-white" },
+  compact: { height: 56, bar: "perf-blur perf-bar-dark bg-void/70 backdrop-blur-md", text: "text-white" },
+  light: { height: 56, bar: "perf-blur perf-bar-light bg-white/70 backdrop-blur-md", text: "text-graphite" },
+  "dark-glass": { height: 56, bar: "perf-blur perf-bar-dark bg-void/60 backdrop-blur-md", text: "text-white" },
 };
 
 /**

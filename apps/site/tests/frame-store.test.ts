@@ -99,6 +99,95 @@ describe("FrameStore.request", () => {
   });
 });
 
+describe("FrameStore.request with a scroll direction (more of the window ahead than behind)", () => {
+  it("scrolling forward loads two frames ahead for each one behind: 60, 61, 62, 59, 63, 64, 58, 65", async () => {
+    const { store, urls } = setup({ windowSize: 8 });
+    store.request(60, 1);
+    await store.idle();
+    expect(urls.map(indexOf)).toEqual([60, 61, 62, 59, 63, 64, 58, 65]);
+  });
+
+  it("scrolling backward mirrors it: 60, 59, 58, 61, 57, 56, 62, 55", async () => {
+    const { store, urls } = setup({ windowSize: 8 });
+    store.request(60, -1);
+    await store.idle();
+    expect(urls.map(indexOf)).toEqual([60, 59, 58, 61, 57, 56, 62, 55]);
+  });
+
+  it("stays inside the video: near the end it still fills the window with what exists", async () => {
+    const { store, urls } = setup({ windowSize: 6 });
+    store.request(117, 1);
+    await store.idle();
+    expect(urls.map(indexOf).sort((a, b) => a - b)).toEqual([114, 115, 116, 117, 118].concat([113]).sort((a, b) => a - b));
+  });
+});
+
+describe("FrameStore.pin and release (memory when the stage is far from the screen)", () => {
+  it("a pinned frame is loaded even outside the window and survives the window moving away", async () => {
+    const { store } = setup({ windowSize: 2 });
+    store.pin(0);
+    store.request(100);
+    await store.idle();
+    expect(store.get(0)).not.toBeNull();
+    expect(store.get(100)).not.toBeNull();
+    const pinned = store.get(0) as FakeBitmap;
+    store.request(60);
+    await store.idle();
+    expect(pinned.close).not.toHaveBeenCalled();
+    expect(store.get(0)).toBe(pinned);
+  });
+
+  it("release closes every decoded bitmap except the pinned one and the poster", async () => {
+    const { store } = setup({ windowSize: 4 });
+    const poster = { width: 1, height: 1, close: vi.fn() } as unknown as FakeBitmap;
+    store.setPoster(0, poster);
+    store.pin(60);
+    store.request(60);
+    await store.idle();
+    const others = [61, 59, 62].map((i) => store.get(i) as FakeBitmap);
+    store.release();
+    others.forEach((b) => expect(b.close).toHaveBeenCalledTimes(1));
+    expect(store.get(61)).toBeNull();
+    expect(store.get(60)).not.toBeNull();
+    expect(poster.close).not.toHaveBeenCalled();
+  });
+
+  it("after release, asking again decodes the frames again from the bytes already downloaded (no new download)", async () => {
+    const { store, urls } = setup({ windowSize: 3 });
+    store.request(50);
+    await store.idle();
+    const downloads = urls.length;
+    store.release();
+    expect(store.get(50)).toBeNull();
+    store.request(50);
+    await store.idle();
+    expect(store.get(50)).not.toBeNull();
+    expect(urls.length).toBe(downloads);
+  });
+
+  it("a frame that finishes downloading after release is dropped, not kept in memory", async () => {
+    const { store, decode } = setup({ windowSize: 3 });
+    store.request(50);
+    store.release(); // chamado com os downloads ainda em andamento
+    await store.idle();
+    expect(decodedCount(store)).toBe(0);
+    decode.mock.results.forEach(async (r) => expect(((await r.value) as FakeBitmap).close).toHaveBeenCalled());
+  });
+});
+
+describe("FrameStore.setWindowSize (modo leve: menos frames decodificados ao mesmo tempo)", () => {
+  it("encolher a janela fecha os bitmaps que sobram e a próxima janela já nasce menor", async () => {
+    const { store } = setup({ windowSize: 6 });
+    store.request(50);
+    await store.idle();
+    expect(decodedCount(store)).toBe(6);
+    store.setWindowSize(2);
+    store.request(50);
+    await store.idle();
+    expect(decodedCount(store)).toBe(2);
+  });
+});
+
 describe("FrameStore onDecoded", () => {
   it("tells the owner which frame just became drawable, so a late frame can be painted", async () => {
     const seen: number[] = [];

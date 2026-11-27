@@ -20,7 +20,7 @@ const MAX_CONCURRENT = 4;
  * só os que estão numa janela ao redor da posição atual (um frame 1920×1080 decodificado pesa ~8 MB).
  */
 export class FrameStore {
-  private readonly windowSize: number;
+  private windowSize: number;
   private readonly stride: 1 | 2;
   private readonly fetchImpl: typeof fetch;
   private readonly decode: (blob: Blob) => Promise<ImageBitmap>;
@@ -29,6 +29,7 @@ export class FrameStore {
   private readonly blobs = new Map<number, Blob>();
   private readonly bitmaps = new Map<number, ImageBitmap>();
   private readonly pending = new Set<number>();
+  private readonly pinned = new Set<number>();
   private wanted = new Set<number>();
   private queue: number[] = [];
   private active = 0;
@@ -53,10 +54,13 @@ export class FrameStore {
     this.poster = { index, bitmap };
   }
 
-  /** Muda o centro da janela: libera o que saiu dela e carrega, do centro para fora, o que falta. */
-  request(centerIndex: number): void {
+  /**
+   * Muda o centro da janela: libera o que saiu dela e carrega, do centro para fora, o que falta.
+   * `direction` (+1 rolando para frente, -1 para trás) põe a janela na frente de quem rola: dois frames adiante para cada um atrás.
+   */
+  request(centerIndex: number, direction: -1 | 0 | 1 = 0): void {
     if (this.disposed) return;
-    this.wanted = new Set(this.windowIndices(centerIndex));
+    this.wanted = new Set([...this.windowIndices(centerIndex, direction), ...this.pinned]);
     for (const [index, bitmap] of this.bitmaps) {
       if (!this.wanted.has(index)) {
         bitmap.close();
@@ -65,6 +69,31 @@ export class FrameStore {
     }
     this.queue = [...this.wanted].filter((i) => !this.bitmaps.has(i) && !this.pending.has(i));
     this.pump();
+  }
+
+  /** Muda o tamanho da janela (vale a partir do próximo `request`). */
+  setWindowSize(size: number): void {
+    this.windowSize = Math.max(1, Math.floor(size));
+  }
+
+  /** Mantém este frame decodificado mesmo fora da janela (o primeiro, que a página mostra antes de o palco existir). */
+  pin(index: number): void {
+    this.pinned.add(index);
+  }
+
+  /**
+   * Libera a memória dos frames decodificados (um frame de 1920 px decodificado pesa ~8 MB) quando o palco está longe da
+   * tela. Os bytes já baixados ficam: ao voltar, `request` só decodifica de novo. O que ainda está chegando é descartado.
+   */
+  release(): void {
+    this.wanted = new Set(this.pinned);
+    this.queue = [];
+    for (const [index, bitmap] of this.bitmaps) {
+      if (!this.pinned.has(index)) {
+        bitmap.close();
+        this.bitmaps.delete(index);
+      }
+    }
   }
 
   /** Frame exato, se estiver decodificado. */
@@ -103,14 +132,23 @@ export class FrameStore {
     this.wanted.clear();
   }
 
-  private windowIndices(center: number): number[] {
+  private windowIndices(center: number, direction: -1 | 0 | 1): number[] {
     const { frames } = this.manifest;
     const c = Math.min(Math.max(Math.round(center), 0), frames - 1);
-    const ok = (i: number) => i >= 0 && i < frames && i % this.stride === 0;
     const out: number[] = [];
-    for (let d = 0; d < frames && out.length < this.windowSize; d++) {
-      for (const i of d === 0 ? [c] : [c + d, c - d]) {
-        if (ok(i) && out.length < this.windowSize) out.push(i);
+    const take = (i: number) => {
+      if (i >= 0 && i < frames && i % this.stride === 0 && out.length < this.windowSize) out.push(i);
+    };
+    take(c);
+    for (let d = 1; d < frames && out.length < this.windowSize; d++) {
+      if (direction === 0) {
+        take(c + d);
+        take(c - d);
+      } else {
+        // 2 adiante, 1 atrás: (d = 1: +1 +2 −1) (d = 2: +3 +4 −2) ...
+        take(c + direction * (2 * d - 1));
+        take(c + direction * 2 * d);
+        take(c - direction * d);
       }
     }
     return out;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { preload } from "react-dom";
 import { TITLE_SIZE_EM } from "@/content/title-sizes";
 import { registerHideText } from "@/lib/choreo/debug-hooks";
 import { breather, heroScrim, s2Scrim } from "@/lib/choreo/scrims";
@@ -56,6 +57,10 @@ export function HeroStage() {
 }
 
 function AnimatedHeroStage() {
+  // Começa a baixar já no HTML (em paralelo com o JavaScript), em vez de só depois da hidratação: sem isso a página espera
+  // o código chegar para então descobrir o manifest e, mais tarde, a fonte do título 3D.
+  preload("/frames/v1/manifest.json", { as: "fetch", crossOrigin: "anonymous" });
+  preload(FONT_URL, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
   const copy = useCopy();
   const titleSizes = TITLE_SIZE_EM[useLang()]; // medidos como o 3D mede (ver title-sizes.ts): o texto nasce já no lugar certo
   const rootRef = useRef<HTMLDivElement>(null);
@@ -64,11 +69,15 @@ function AnimatedHeroStage() {
   const titlesRef = useRef<{ hero: Title3D; s2: Title3D } | null>(null);
   const progressRef = useRef(0);
   const hiddenRef = useRef(false);
+  const activeRef = useRef(true);
   const [sizes, setSizes] = useState<Sizes>(() => ({ hero: { ...titleSizes.hero }, s2: { ...titleSizes.s2 } }));
   const [vp, setVp] = useState<Viewport | null>(null);
   const [renderer, setRenderer] = useState<StageHandle["renderer"] | null>(null);
   // Enquanto o título 3D não está pronto (ou se ele falhar), o título HTML aparece achatado: o texto nunca depende do 3D.
   const [titlesReady, setTitlesReady] = useState(false);
+  // A linha de "pensamento" decorativa só anima enquanto o hero está visível (some do olho em p = 0,45): depois disso
+  // ela rodaria para sempre sem ninguém ver, gastando CPU e bateria.
+  const [thoughtsOn, setThoughtsOn] = useState(true);
 
   const layouts: Layouts | null = useMemo(
     () => (vp ? { vp, hero: heroLayout(vp, { widthEm: sizes.hero.width }), s2: s2Layout(vp, { widthEm: sizes.s2.width, heightEm: sizes.s2.height }) } : null),
@@ -94,9 +103,16 @@ function AnimatedHeroStage() {
       progressRef.current = p;
       apply(p);
       stageRef.current?.setProgress(p);
+      setThoughtsOn(p < 0.5);
     },
     [apply],
   );
+
+  /** Palco longe da tela: solta os frames decodificados (centenas de MB no desktop). */
+  const onActiveChange = useCallback((active: boolean) => {
+    activeRef.current = active;
+    stageRef.current?.setActive(active);
+  }, []);
 
   // Cria o palco WebGL e os dois títulos 3D (Three.js e a fonte só são baixados aqui).
   useEffect(() => {
@@ -135,6 +151,7 @@ function AnimatedHeroStage() {
       if (!stage) return;
       stageRef.current = stage;
       titlesRef.current = titles;
+      if (!activeRef.current) stage.setActive(false);
       if (titles) stage.scene!.add(titles.hero.object, titles.s2.object);
       const dyn = (window.__dynamo ??= { progress: {}, history: [] });
       const live = stage;
@@ -200,7 +217,7 @@ function AnimatedHeroStage() {
   const s2BlockPx = s2 ? sizes.s2.height * s2.fontPx : 0;
 
   return (
-    <StageShell id="hero-s2" pinVh={450} onProgress={onProgress}>
+    <StageShell id="hero-s2" pinVh={450} onProgress={onProgress} onActiveChange={onActiveChange}>
       <div
         ref={rootRef}
         data-renderer={renderer ?? "loading"}
@@ -248,7 +265,7 @@ function AnimatedHeroStage() {
           className="absolute flex flex-col gap-[10px]"
           style={style({ left: "var(--hero-left)", bottom: `calc(var(--hero-bottom) + ${titleSizes.hero.height} * var(--hero-fs) + ${GAP}px)`, opacity: HERO_OPACITY })}
         >
-          <ThoughtLineLazy phrases={copy.hero.thoughts} fontSize={Math.min(17, Math.max(13, (hero?.fontPx ?? 60) * 0.22))} />
+          <ThoughtLineLazy phrases={copy.hero.thoughts} active={thoughtsOn} fontSize={Math.min(17, Math.max(13, (hero?.fontPx ?? 60) * 0.22))} />
           <p className="eyebrow m-0 font-display font-bold text-amber uppercase">
             {copy.hero.eyebrow}
           </p>

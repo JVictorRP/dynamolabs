@@ -71,8 +71,8 @@ export type WebGLStage = {
  * Renderer WebGL (Three.js): o frame vira textura de um quadro em tela cheia e a `scene` (títulos 3D)
  * é desenhada por cima, no mesmo contexto — assim o texto translúcido "enxerga" o vídeo atrás.
  */
-export function createWebGLStage(canvas: HTMLCanvasElement): WebGLStage {
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+export function createWebGLStage(canvas: HTMLCanvasElement, opts: { antialias?: boolean; powerPreference?: WebGLPowerPreference } = {}): WebGLStage {
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: opts.antialias ?? true, powerPreference: opts.powerPreference ?? "high-performance" });
   gl.autoClear = false;
   gl.setClearColor(0x0a0a0a, 1);
 
@@ -141,6 +141,10 @@ export function createWebGLStage(canvas: HTMLCanvasElement): WebGLStage {
       uniforms.uMix.value = mix;
       uniforms.uCrop.value.set(crop.sx / a.width, crop.sy / a.height, crop.sw / a.width, crop.sh / a.height);
       renderAll();
+    },
+    release() {
+      textures.forEach((t) => t.dispose());
+      textures.clear();
     },
     dispose() {
       textures.forEach((t) => t.dispose());

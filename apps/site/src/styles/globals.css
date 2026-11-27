@@ -62,6 +62,21 @@ html.lenis body {
   }
 }
 
+/* Modo leve (aparelho fraco, ver src/lib/perf): sem desfoque de fundo nem filtros, que custam caro na GPU a cada quadro de
+   rolagem. As barras ficam um pouco mais opacas para o texto continuar legível sem o desfoque. */
+/* Sem prefixo `-webkit-` escrito à mão: o minificador junta o prefixo e o padrão e deixava só o prefixado, e o Chrome
+   (que usa o padrão) continuava com o desfoque. O prefixo para o Safari antigo ele mesmo acrescenta. */
+html[data-perf="lite"] .perf-blur {
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+html[data-perf="lite"] .perf-bar-dark {
+  background-color: rgb(10 10 10 / 0.92) !important;
+}
+html[data-perf="lite"] .perf-bar-light {
+  background-color: rgb(255 255 255 / 0.92) !important;
+}
+
 /* Sem JavaScript os palcos animados não funcionam: o <noscript> da página mostra as seções estáticas. */
 @media (scripting: none) {
   [data-stage] {

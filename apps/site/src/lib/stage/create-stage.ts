@@ -1,5 +1,8 @@
+import { frameLoop } from "../choreo/frame-loop";
 import { FrameStore } from "../frames/frame-store";
-import { frameUrl } from "../frames/manifest";
+import type { Tier } from "../frames/manifest";
+import { QUALITY } from "../perf/level";
+import { getPerfLevel, subscribePerf } from "../perf/perf";
 import { progressToFrame } from "../scroll/math";
 import { createCanvas2dStage } from "./canvas2d-stage";
 import { planDraw } from "./plan-draw";
@@ -15,28 +18,38 @@ const hasWebGL = (canvas: HTMLCanvasElement) => {
   const probe = canvas.ownerDocument ? canvas.ownerDocument.createElement("canvas") : canvas;
   return Boolean(probe.getContext("webgl2"));
 };
-const nextFrame = (cb: () => void) => (globalThis.requestAnimationFrame ? globalThis.requestAnimationFrame(cb) : setTimeout(cb, 16));
 
 /**
  * Cria o palco de um vídeo: carrega os frames (FrameStore) e os desenha num canvas em função do progresso.
  * O Three.js só é baixado se o navegador tiver WebGL; senão cai no canvas 2D.
  */
 export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Promise<StageHandle> {
-  const { manifest, tier } = opts;
+  const { manifest } = opts;
+  // Qualidade: no modo leve, frames pequenos, janela menor, menos pixels e sem antialias (ver src/lib/perf/level.ts).
+  let level = getPerfLevel();
+  let tier: Tier = QUALITY[level].tier ?? opts.tier;
   let progress = opts.initialProgress ?? 0;
   let last: DrawPlan | null = null;
-  let scheduled = false;
   let disposed = false;
   let firstFrameMarked = false;
+  let isActive = true;
+  let lastIndex = progressToFrame(progress, manifest.frames).index;
+  let direction: -1 | 0 | 1 = 0;
 
-  const store = new FrameStore(manifest, tier, { stride: opts.stride, onDecoded: () => schedule() });
+  const makeStore = () => new FrameStore(manifest, tier, { stride: opts.stride, windowSize: QUALITY[level].windowSize, onDecoded: () => schedule() });
+  let store = makeStore();
+  // O primeiro frame mostrado é o da posição inicial (atualizar a página no meio não pisca o frame 0): ele fica sempre na
+  // memória, e a janela começa a baixar já, em paralelo com o Three.js, em vez de esperar o renderer ficar pronto.
+  store.pin(lastIndex);
+  store.request(lastIndex);
 
+  let ready = false; // o renderer ainda não existe enquanto o Three.js é baixado: os frames já podem estar chegando
   let backend: Backend | null = null;
   if (!opts.forceCanvas2d && hasWebGL(canvas)) {
     try {
       globalThis.dispatchEvent?.(new Event("stage:webgl-loading"));
       const { createWebGLStage } = await import("./webgl-stage");
-      backend = createWebGLStage(canvas);
+      backend = createWebGLStage(canvas, { antialias: QUALITY[level].antialias, powerPreference: level === "lite" ? "default" : "high-performance" });
     } catch {
       backend = null; // sem GPU utilizável: segue para o canvas 2D
     }
@@ -47,14 +60,19 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
     backend = { renderer, scene: null, camera: null, renderAll: () => paint() };
   }
   const active = backend;
+  ready = true;
 
   function paint() {
-    if (disposed) return;
+    if (disposed || !ready || !isActive) return;
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
     const plan = planDraw(manifest, tier, progress, { w, h });
     last = plan;
-    store.request(plan.index);
+    if (plan.index !== lastIndex) {
+      direction = plan.index > lastIndex ? 1 : -1;
+      lastIndex = plan.index;
+    }
+    store.request(plan.index, direction);
     const a = store.get(plan.index);
     if (a) {
       const b = store.get(plan.next);
@@ -76,35 +94,33 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
     performance.mark(`stage:first-frame:${manifest.id}`);
   }
 
+  /** Pede um desenho: no laço único de quadros, que desenha no fim do quadro atual (com o progresso já atualizado). */
   function schedule() {
-    if (scheduled || disposed) return;
-    scheduled = true;
-    nextFrame(() => {
-      scheduled = false;
-      paint();
-    });
+    if (disposed) return;
+    frameLoop().request(paint);
   }
 
   function resize() {
-    const dpr = Math.min(globalThis.devicePixelRatio || 1, tier === "mobile" ? 1.5 : 2);
+    const dpr = Math.min(globalThis.devicePixelRatio || 1, QUALITY[level].dprCap[tier]);
     active.renderer.resize(canvas.clientWidth || 1, canvas.clientHeight || 1, dpr);
     schedule();
   }
 
-  // O primeiro frame mostrado é o da posição inicial; assim, atualizar a página no meio não pisca o frame 0.
-  void (async () => {
-    try {
-      const index = progressToFrame(progress, manifest.frames).index;
-      const res = await fetch(frameUrl(manifest, tier, index));
-      if (!res.ok || disposed) return;
-      const bitmap = await createImageBitmap(await res.blob());
-      if (disposed) return void bitmap.close();
-      store.setPoster(index, bitmap);
-      schedule();
-    } catch {
-      // Sem poster, o primeiro frame decodificado pela janela assume.
+  // O aparelho não deu conta (medido pelos quadros): rebaixa sem recriar o palco. O antialias só vale na criação do contexto.
+  const stopPerf = subscribePerf((next) => {
+    if (disposed || next === level) return;
+    level = next;
+    const wanted = QUALITY[level].tier;
+    if (wanted && wanted !== tier) {
+      tier = wanted;
+      store.dispose();
+      store = makeStore();
+      store.pin(lastIndex);
+      active.renderer.release?.();
     }
-  })();
+    store.setWindowSize(QUALITY[level].windowSize);
+    resize();
+  });
 
   resize();
   const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => resize()) : null;
@@ -124,13 +140,22 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
     render() {
       active.renderAll();
     },
+    setActive(on) {
+      if (on === isActive || disposed) return;
+      isActive = on;
+      if (on) return schedule();
+      store.release();
+      active.renderer.release?.();
+    },
     async settled() {
+      isActive = true; // quem espera o palco assentar quer os frames, mesmo que ele estivesse longe
       paint();
       await store.idle();
       paint();
     },
     dispose() {
       disposed = true;
+      stopPerf();
       observer?.disconnect();
       store.dispose();
       active.renderer.dispose();

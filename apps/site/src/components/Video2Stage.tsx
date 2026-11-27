@@ -50,6 +50,7 @@ function AnimatedVideo2Stage() {
   const titleRef = useRef<Title3D | null>(null);
   const progressRef = useRef(0);
   const hiddenRef = useRef(false);
+  const activeRef = useRef(true);
   const [size, setSize] = useState<{ width: number; height: number }>(() => ({ ...titleSize }));
   // O palco só é criado (e só baixa frames) quando a seção está a uma tela de distância: não há por que gastar banda e
   // ~160 MB de bitmaps decodificados com um vídeo que ninguém vai ver já na abertura.
@@ -86,6 +87,12 @@ function AnimatedVideo2Stage() {
     },
     [apply],
   );
+
+  /** Palco longe da tela: solta os frames decodificados (centenas de MB no desktop). */
+  const onActiveChange = useCallback((active: boolean) => {
+    activeRef.current = active;
+    stageRef.current?.setActive(active);
+  }, []);
 
   // Início preguiçoso: observa a seção e libera a criação do palco perto da hora.
   useEffect(() => {
@@ -150,6 +157,7 @@ function AnimatedVideo2Stage() {
       if (!stage) return void readyRef.current!.resolve();
       stageRef.current = stage;
       titleRef.current = title;
+      if (!activeRef.current) stage.setActive(false);
       if (title) stage.scene!.add(title.object);
       const live = stage;
       const unregisterHide = registerHideText((hidden) => {
@@ -208,7 +216,7 @@ function AnimatedVideo2Stage() {
   const style = (s: CSSProperties) => s;
 
   return (
-    <StageShell id="video2" pinVh={300} onProgress={onProgress} overlapVh={STAGE_OVERLAP_VH} edge="dark" zIndex={30}>
+    <StageShell id="video2" pinVh={300} onProgress={onProgress} onActiveChange={onActiveChange} overlapVh={STAGE_OVERLAP_VH} edge="dark" zIndex={30}>
       <div ref={rootRef} data-renderer={renderer ?? "loading"} className="relative h-full w-full bg-void">
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
 

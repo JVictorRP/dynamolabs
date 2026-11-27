@@ -76,9 +76,9 @@ export function ChatSection() {
               ))}
             </div>
             <div className="absolute inset-0" style={{ transform: `translateY(${layerY(0.25)}px)` }}>
-              <span className="absolute hidden rounded-full bg-teal blur-[6px] md:block" style={{ left: "30%", top: "12%", width: 22, height: 22 }} />
-              <span className="absolute rounded-full bg-teal blur-[8px]" style={{ left: "92%", top: "64%", width: 30, height: 30 }} />
-              <span className="absolute rounded-full bg-graphite blur-[5px]" style={{ left: "58%", top: "88%", width: 14, height: 14 }} />
+              <span className="perf-blur absolute hidden rounded-full bg-teal blur-[6px] md:block" style={{ left: "30%", top: "12%", width: 22, height: 22 }} />
+              <span className="perf-blur absolute rounded-full bg-teal blur-[8px]" style={{ left: "92%", top: "64%", width: 30, height: 30 }} />
+              <span className="perf-blur absolute rounded-full bg-graphite blur-[5px]" style={{ left: "58%", top: "88%", width: 14, height: 14 }} />
             </div>
           </div>
         </div>

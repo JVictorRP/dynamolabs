@@ -52,6 +52,30 @@ describe("ThoughtLineCycle (decoração do hero)", () => {
     expect((container.firstElementChild as HTMLElement).getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("quando o hero sai de cena (active=false) a animação é desmontada e o relógio para: nada anima para quem já passou dela", () => {
+    mockMotionPreference(false);
+    const set = vi.spyOn(globalThis, "setInterval");
+    const clear = vi.spyOn(globalThis, "clearInterval");
+    const { container, rerender } = render(<ThoughtLineCycle phrases={PHRASES} intervalMs={1000} active />);
+    expect(shown(container)).toEqual([PHRASES[0]]);
+    const ours = set.mock.results[set.mock.calls.findIndex(([, ms]) => ms === 1000)].value;
+    rerender(<ThoughtLineCycle phrases={PHRASES} intervalMs={1000} active={false} />);
+    expect(shown(container)).toEqual([]);
+    expect(clear).toHaveBeenCalledWith(ours); // o relógio das frases parou
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(shown(container)).toEqual([]);
+  });
+
+  it("ao voltar à cena (active=true) a animação reaparece, na primeira frase", () => {
+    mockMotionPreference(false);
+    const { container, rerender } = render(<ThoughtLineCycle phrases={PHRASES} intervalMs={1000} active />);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(shown(container)).toEqual([PHRASES[1]]);
+    rerender(<ThoughtLineCycle phrases={PHRASES} intervalMs={1000} active={false} />);
+    rerender(<ThoughtLineCycle phrases={PHRASES} intervalMs={1000} active />);
+    expect(shown(container)).toEqual([PHRASES[0]]);
+  });
+
   it("sem frases não desenha nada", () => {
     mockMotionPreference(false);
     const { container } = render(<ThoughtLineCycle phrases={[]} />);
