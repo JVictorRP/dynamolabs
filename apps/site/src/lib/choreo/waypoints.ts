@@ -3,10 +3,11 @@ import type { StageId } from "./register-stage";
 
 /**
  * Progresso de cada palco em que a rolagem guiada para (0–1). O hero para duas vezes: no começo e com a seção 2 inteira
- * (o título entra até 0,60 e o texto até 0,63; o respiro final começa em 0,92). O chat para com a conversa completa
- * (ela termina em 0,92 do palco) e o vídeo final com o botão de contato visível (`CTA_PROGRESS`, 0,92).
+ * (o título entra até 0,60 e o texto até 0,63; o respiro final começa em 0,92). O chat para duas vezes: na abertura
+ * (o texto termina de entrar em 0,10 e a primeira mensagem só chega perto de 0,29) e com a conversa completa (ela termina
+ * em 0,92 do palco). O vídeo final para com o botão de contato visível (`CTA_PROGRESS`, 0,92).
  */
-export const WAYPOINT_PROGRESS = { "hero-s2": [0, 0.72], chat: [0.9], video2: [0.92] } as const;
+export const WAYPOINT_PROGRESS = { "hero-s2": [0, 0.72], chat: [0.16, 0.9], video2: [0.92] } as const;
 
 const MERGE_PX = 2;
 const DEFAULT_TOLERANCE_PX = 12;

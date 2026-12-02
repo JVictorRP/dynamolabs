@@ -15,20 +15,26 @@ async function settleAt(page: Page, id: Id, target: number) {
   await page.waitForFunction(([i, t]) => Math.abs((window.__dynamo?.progress[i as Id] ?? -1) - (t as number)) < 0.03, [id, target] as const, { timeout: 10_000 });
 }
 
-test("each wheel click goes to the next section: section 2, chat, closing video, and back", async ({ page }) => {
+test("each wheel click goes to the next stop: section 2, chat (opening, then full conversation), closing video, and back", async ({ page }) => {
   await open(page);
   await lenisOn(page);
   await page.mouse.wheel(0, 100);
   await settleAt(page, "hero-s2", 0.72); // seção 2 inteira, com um só clique
   await page.waitForTimeout(400);
   await page.mouse.wheel(0, 100);
-  await settleAt(page, "chat", 0.9);
+  await settleAt(page, "chat", 0.16); // abertura do chat: celular no lugar, conversa por começar
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, 100);
+  await settleAt(page, "chat", 0.9); // conversa completa
   await page.waitForTimeout(400);
   await page.mouse.wheel(0, 100);
   await settleAt(page, "video2", 0.92);
   await page.waitForTimeout(400);
   await page.mouse.wheel(0, -100);
   await settleAt(page, "chat", 0.9);
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, -100);
+  await settleAt(page, "chat", 0.16);
 });
 
 test("two quick clicks are one gesture: they go to section 2, not past it", async ({ page }) => {

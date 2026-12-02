@@ -14,12 +14,12 @@ O site é pesado por natureza (dois vídeos controlados pela rolagem, desenhados
 
 ## Rolagem guiada pela roda do mouse (`src/lib/choreo/guided-scroll.ts`)
 
-Um clique da roda do mouse pula, animado (1,2 s), para a próxima parada: topo → seção 2 → chat → vídeo final → rodapé, e o inverso para cima. Duas roladas rápidas contam como um gesto só. A conta é por **gesto**, não por pixels, porque o tamanho de um clique muda de sistema para sistema.
+Um clique da roda do mouse pula, animado (1,2 s), para a próxima parada: topo → seção 2 → chat (abertura) → chat (conversa completa) → vídeo final → rodapé, e o inverso para cima. Duas roladas rápidas contam como um gesto só. A conta é por **gesto**, não por pixels, porque o tamanho de um clique muda de sistema para sistema.
 
 - Fica livre (rolagem de sempre): trackpad, toque, teclado (setas, Espaço, Page Down, Home/End), âncoras do menu, campos de texto, "reduzir movimento" e o modo `lite` (que não carrega o Lenis).
 - `?scroll=free` na URL desliga a rolagem guiada.
 - Ajustes em um só lugar: as paradas em `WAYPOINT_PROGRESS` (`waypoints.ts`), o tamanho de um gesto em `createWheelGuide` (`wheel-guide.ts`: 140 ms de pausa, 8 px mínimos) e a duração em `JUMP_SECONDS` (`guided-scroll.ts`).
-- A parada de cada seção é o ponto em que ela está inteira na tela: seção 2 em 0,72 do palco do hero, chat com a conversa completa (0,90) e vídeo final com o botão de contato (0,92).
+- A parada de cada seção é o ponto em que ela está inteira na tela: seção 2 em 0,72 do palco do hero, chat em 0,16 (abertura) e 0,90 (conversa completa) e vídeo final com o botão de contato (0,92).
 
 ## Níveis de qualidade (`src/lib/perf`)
 
