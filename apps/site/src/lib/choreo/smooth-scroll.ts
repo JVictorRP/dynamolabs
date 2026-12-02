@@ -21,6 +21,7 @@ function disable() {
  * Liga o scroll suave (Lenis) uma única vez. O Lenis é baixado depois da hidratação (fica fora do JavaScript inicial,
  * que tem orçamento) e, até ele chegar, a rolagem é a do navegador. Com "reduzir movimento" ativado, ou no modo leve
  * (aparelho fraco: a rolagem do próprio navegador não depende da thread principal), nem é baixado: devolve `null`.
+ * Com o Lenis ligado, a roda do mouse faz a rolagem guiada (ver guided-scroll.ts).
  */
 export function ensureSmoothScroll(): Lenis | null {
   if (typeof window === "undefined") return null;
@@ -31,9 +32,10 @@ export function ensureSmoothScroll(): Lenis | null {
   if (off || window.matchMedia("(prefers-reduced-motion: reduce)").matches || getPerfLevel() === "lite") return null;
   if (!lenis && !loading) {
     loading = true;
-    void import("lenis").then(({ default: Lenis }) => {
+    // O Lenis e a rolagem guiada vêm juntos, depois da hidratação (fora do JavaScript inicial, que tem orçamento).
+    void Promise.all([import("lenis"), import("./guided-scroll")]).then(([{ default: Lenis }, guided]) => {
       if (off) return;
-      const instance = new Lenis({ lerp: 0.12, smoothWheel: true });
+      const instance = new Lenis({ lerp: 0.12, smoothWheel: true, ...(guided.guidedScrollEnabled() ? { virtualScroll: guided.guidedWheel(() => lenis) } : {}) });
       // No laço único de quadros (roda antes das leituras). Fica acordado só enquanto o Lenis anima; a roda do mouse o acorda.
       removeTask = frameLoop().add({ scroll: (time) => instance.raf(time), write: () => Boolean(instance.isScrolling) });
       lenis = instance;
