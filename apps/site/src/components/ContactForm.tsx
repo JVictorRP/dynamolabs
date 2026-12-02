@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SITE } from "@/content/site";
 import { submitLead } from "@/lib/contact/submit-lead";
+import { newEventId, pushEvent } from "@/lib/tracking/datalayer";
 import { useCopy } from "./LocaleProvider";
 
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind: "error"; message: string; offerWhatsapp: boolean };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Identifica este formulário nos eventos de tracking (a LP terá o dela). */
+const FORM_ID = "contact_footer";
 
 const fieldClass = "w-full rounded-lg bg-graphite px-4 py-3 font-display text-base font-light text-white placeholder:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal";
 const labelClass = "mb-2 block font-display text-[0.7rem] font-semibold tracking-[0.22em] text-gray-300 uppercase";
@@ -30,6 +33,13 @@ export function ContactForm({
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const sending = useRef(false);
+  const started = useRef(false);
+
+  function onFocus() {
+    if (started.current) return;
+    started.current = true;
+    pushEvent("form_start", { form_id: FORM_ID });
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +61,11 @@ export function ContactForm({
       : ({ ok: false, reason: "network" } as const);
     sending.current = false;
 
-    if (result.ok) return setStatus({ kind: "sent" });
+    if (result.ok) {
+      // Só no sucesso do envio (não no clique): conta leads de verdade, sem os que falharam. Sem nome, e-mail nem telefone.
+      pushEvent("generate_lead", { form_id: FORM_ID, event_id: newEventId() });
+      return setStatus({ kind: "sent" });
+    }
     const message_ = result.reason === "invalid" ? errors.invalid : result.reason === "rate" ? errors.rate : errors.network;
     setStatus({ kind: "error", message: message_, offerWhatsapp: result.reason !== "invalid" });
   }
@@ -82,7 +96,7 @@ export function ContactForm({
         .
       </p>
     </noscript>
-    <form hidden={!hydrated} onSubmit={onSubmit} noValidate className="flex max-w-xl flex-col gap-5">
+    <form hidden={!hydrated} onSubmit={onSubmit} onFocus={onFocus} noValidate className="flex max-w-xl flex-col gap-5">
       <div>
         <label htmlFor="contact-name" className={labelClass}>
           {copy.contact.name}

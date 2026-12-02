@@ -71,6 +71,7 @@ export function Header({ progress, links, cta, labels, switcher }: { progress: S
           {cta ? (
             <a
               href={cta.href}
+              data-cta-id="header_contact"
               className="rounded-lg bg-teal px-3 py-2 font-label text-[0.65rem] font-bold tracking-[0.14em] whitespace-nowrap text-graphite uppercase focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current md:px-5 md:tracking-[0.2em]"
             >
               {cta.label}

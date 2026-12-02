@@ -39,4 +39,6 @@ export type Copy = {
     noscriptOr: string;
     errors: { name: string; email: string; invalid: string; rate: string; network: string; alternative: string };
   };
+  /** Aviso de cookies (Consent Mode v2). `accept` e `refuse` têm o mesmo peso visual: recusar é tão fácil quanto aceitar. */
+  consent: { label: string; text: string; accept: string; refuse: string; policy: string; preferences: string };
 };

@@ -246,6 +246,7 @@ function AnimatedVideo2Stage() {
             </p>
             <a
               data-cta
+              data-cta-id="video2_contact"
               href="#contato"
               onFocus={revealCta}
               className="absolute rounded-xl bg-teal px-8 py-4 font-label text-[clamp(10px,1vw,13px)] font-bold tracking-[0.2em] text-graphite uppercase focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"

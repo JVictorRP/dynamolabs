@@ -100,4 +100,12 @@ export const en: Copy = {
       alternative: "If you prefer, reach us on",
     },
   },
+  consent: {
+    label: "Cookie notice",
+    text: "We use cookies to understand how the site is used and to measure how well our ads work. You choose whether to allow them.",
+    accept: "Accept",
+    refuse: "Decline",
+    policy: "Privacy policy",
+    preferences: "Cookie preferences",
+  },
 };

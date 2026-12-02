@@ -20,7 +20,8 @@ O Easypanel/Traefik escolhe o serviço pelo **nome do host** do endereço. Cada 
 `n8n.dynamo.business` → `dynamo_n8n:5678`.
 
 Verificado no código:
-- **Sem cookies, sem armazenamento local, sem HSTS no site.** O nginx não envia `Strict-Transport-Security` (um HSTS com
+- **Cookies só com consentimento; sem armazenamento local; sem HSTS no site.** O site grava um cookie próprio, `dy_consent` (a escolha do aviso de cookies, 180 dias). O Google Analytics e o Pixel da Meta, via GTM, só gravam cookies depois do "Aceitar"; "Recusar" os apaga. O link "Preferências de cookies" no rodapé reabre o aviso. A política de privacidade descreve isso nos três idiomas.
+- **Sem HSTS no site.** O nginx não envia `Strict-Transport-Security` (um HSTS com
   `includeSubDomains` no domínio principal forçaria HTTPS em todos os subdomínios). Os cookies de login do CRM são do
   próprio `app.dynamo.business` (a configuração do login não ativa cookie compartilhado entre subdomínios), então o site
   não os recebe e não consegue substituí-los.

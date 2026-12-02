@@ -1,7 +1,9 @@
 import { getCopy } from "@/content/copy/index";
 import type { Lang } from "@/lib/i18n/config";
 import { SITE } from "@/content/site";
+import { trackingEnabled } from "@/lib/tracking/config";
 import { ContactForm } from "./ContactForm";
+import { CookiePreferences } from "./CookiePreferences";
 
 /** Footer (fundo `void`): continua o escuro do vídeo 2, que termina em preto. */
 export function Footer({ lang }: { lang: Lang }) {
@@ -53,6 +55,7 @@ export function Footer({ lang }: { lang: Lang }) {
               {item.label}
             </a>
           ))}
+          {trackingEnabled() && <CookiePreferences label={copy.consent.preferences} />}
           <span>© {new Date().getFullYear()} Dynamo</span>
         </div>
       </div>

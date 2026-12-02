@@ -75,6 +75,7 @@ export function Video2Static({ copy }: { copy: Copy }) {
       <p className="m-0 max-w-xl font-display text-[clamp(16px,1.6vw,24px)] font-light text-mist">{copy.video2.support}</p>
       <a
         data-cta
+        data-cta-id="video2_contact"
         href="#contato"
         className="mt-4 w-fit rounded-xl bg-teal px-8 py-4 font-label text-xs font-bold tracking-[0.2em] text-graphite uppercase focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
       >

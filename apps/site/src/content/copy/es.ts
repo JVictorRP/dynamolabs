@@ -100,4 +100,12 @@ export const es: Copy = {
       alternative: "Si prefieres, escríbenos por",
     },
   },
+  consent: {
+    label: "Aviso de cookies",
+    text: "Usamos cookies para entender cómo se usa el sitio y medir la eficacia de nuestros anuncios. Tú eliges si lo permites.",
+    accept: "Aceptar",
+    refuse: "Rechazar",
+    policy: "Política de privacidad",
+    preferences: "Preferencias de cookies",
+  },
 };

@@ -97,4 +97,12 @@ export const pt: Copy = {
       alternative: "Se preferir, fale pelo",
     },
   },
+  consent: {
+    label: "Aviso de cookies",
+    text: "Usamos cookies para entender como o site é usado e medir a eficácia dos nossos anúncios. Você escolhe se permite.",
+    accept: "Aceitar",
+    refuse: "Recusar",
+    policy: "Política de privacidade",
+    preferences: "Preferências de cookies",
+  },
 };
