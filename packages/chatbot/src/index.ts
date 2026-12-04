@@ -13,6 +13,7 @@ export * from "./sheets/sync";
 export * from "./sheets/search";
 export * from "./config";
 export * from "./conversations";
+export * from "./leads";
 export * from "./queue";
 export * from "./rules";
 export * from "./tools";

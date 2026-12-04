@@ -106,7 +106,10 @@ describe("tools", () => {
     expect(await tool(config, "passar_humano").run({ motivo: "x" }, ctx)).toMatch(/^\[teste\]/);
     expect(await tool(config, "avisar_responsavel").run({ mensagem: "x" }, ctx)).toMatch(/^\[teste\]/);
     expect(await tool(config, "enviar_n8n").run({ evento: "x", dados: "y" }, ctx)).toMatch(/^\[teste\]/);
-    expect(await db.select().from(schema.lead).where(eq(schema.lead.organizationId, org))).toHaveLength(0);
+    // O contato já virou lead ao mandar a primeira mensagem; o modo de teste não pode tê-lo alterado (nem criado outro).
+    const leads = await db.select().from(schema.lead).where(eq(schema.lead.organizationId, org));
+    expect(leads).toHaveLength(1);
+    expect(leads[0].notes).toBeNull();
     expect(notified).toEqual([]);
     expect(posted).toEqual([]);
     const [conv] = await db.select().from(schema.conversation).where(eq(schema.conversation.id, conversationId));

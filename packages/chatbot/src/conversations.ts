@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { schema, type Db } from "@dynamo/db";
+import { ensureLeadForContact } from "./leads";
 import type { IncomingMessage } from "./whatsapp/webhook-payload";
 
 export type Conversation = typeof schema.conversation.$inferSelect;
@@ -43,6 +44,7 @@ export async function recordIncoming(
   organizationId: string,
   msg: IncomingMessage,
   channel: Channel = "whatsapp",
+  deps: { ensureLead?: typeof ensureLeadForContact } = {},
 ): Promise<{ conversationId: string; duplicate: boolean }> {
   const conv = await ensureConversation(db, organizationId, channel, msg.waId, msg.contactName);
   const inserted = await db
@@ -64,6 +66,15 @@ export async function recordIncoming(
     .update(schema.conversation)
     .set({ lastCustomerAt: lastCustomerAtExpr(msg.timestamp) })
     .where(eq(schema.conversation.id, conv.id));
+  // Todo contato de WhatsApp vira lead no CRM. Se isso falhar, a mensagem já está gravada e o webhook não pode falhar:
+  // a Meta reenviaria, o reenvio seria visto como repetido e a resposta nunca seria agendada.
+  if (channel === "whatsapp") {
+    try {
+      await (deps.ensureLead ?? ensureLeadForContact)(db, organizationId, conv, msg);
+    } catch (e) {
+      console.error("Não foi possível criar o lead da conversa:", e);
+    }
+  }
   return { conversationId: conv.id, duplicate: false };
 }
 

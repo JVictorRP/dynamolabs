@@ -17,7 +17,7 @@ type AutomationValues = {
 };
 
 const ACTION_LABELS: [keyof AutomationValues["actions"], string, string][] = [
-  ["registrar_lead", "Registrar lead no CRM", "Quando a pessoa mostra interesse real, o contato entra no funil."],
+  ["registrar_lead", "Completar o lead no CRM", "Todo contato já entra no funil ao mandar a primeira mensagem. Com isto ligado, quando a pessoa mostra interesse real a IA completa o lead com o nome e o que ela quer."],
   ["passar_humano", "Passar para humano", "Reclamação, negociação ou dado que não está nas planilhas: o bot para e avisa a equipe."],
   ["avisar_responsavel", "Avisar o responsável", "Mensagem no WhatsApp do responsável em leads quentes (precisa do telefone abaixo)."],
   ["enviar_n8n", "Enviar para o n8n", "Dispara uma automação própria do cliente (precisa da URL abaixo)."],
