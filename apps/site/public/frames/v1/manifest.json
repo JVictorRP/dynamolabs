@@ -7,11 +7,11 @@
       "height": 1072
     },
     "mobile": {
-      "width": 960,
-      "height": 536
+      "width": 720,
+      "height": 1280
     }
   },
-  "pathPattern": "/frames/v1/{tier}/{n}.webp?v=66d55b5e1e",
+  "pathPattern": "/frames/v1/{tier}/{n}.webp?v=beb3a34c81",
   "focus": [
     {
       "at": 0,
@@ -34,5 +34,5 @@
       "y": 0.55
     }
   ],
-  "version": "66d55b5e1e"
+  "version": "beb3a34c81"
 }
