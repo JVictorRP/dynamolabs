@@ -175,6 +175,17 @@ function AnimatedHeroStage() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={style({ opacity: HERO_OPACITY, background: "radial-gradient(ellipse 75% 62% at 12% 100%, rgba(10,10,10,0.82), rgba(10,10,10,0) 70%)" })} />
         <div aria-hidden="true" data-scrim="logos" className="pointer-events-none absolute inset-0 bg-void" style={style({ opacity: `calc(${LOGOS_VEIL} * 0.6)` })} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={style({ opacity: ramp(T.s2Title[0] - 0.04, T.s2Title[0] + 0.08), background: "radial-gradient(ellipse 67% 58% at 81% 30%, rgba(10,10,10,0.84) 0%, rgba(10,10,10,0.84) 20%, rgba(10,10,10,0) 90%)" })} />
+        {/* Celular: o conteúdo da seção 2 ocupa a metade direita e desce até a faixa de clientes; o véu radial acima não o cobre. Este escurece a metade do texto e o pé da tela. */}
+        <div
+          aria-hidden="true"
+          data-scrim="s2-mobile"
+          className="pointer-events-none absolute inset-0 md:hidden"
+          style={style({
+            opacity: ramp(T.s2Title[0] - 0.04, T.s2Title[0] + 0.08),
+            background:
+              "linear-gradient(90deg, rgba(10,10,10,0) 18%, rgba(10,10,10,0.92) 50%), linear-gradient(0deg, rgba(10,10,10,0.9) 0%, rgba(10,10,10,0) 24%)",
+          })}
+        />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-void" style={style({ opacity: `calc(${BREATHER} * 0.92)` })} />
 
         {/* Hero: bloco no canto inferior esquerdo. O título real fica SEMPRE sr-only (leitores de tela e SEO, nunca se move);
