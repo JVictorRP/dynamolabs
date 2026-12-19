@@ -21,9 +21,9 @@ const SCRIM = "radial-gradient(ellipse at 20% 100%, rgba(10,10,10,0.85), rgba(10
 const eyebrow = "eyebrow m-0 font-display font-bold text-amber uppercase";
 const title = "m-0 font-display text-[clamp(26px,5.8vw,80px)] leading-[0.9] font-black tracking-[-0.04em] whitespace-pre text-white uppercase";
 
-function DarkSection({ id, n, children, label }: { id: "v1" | "v2"; n: number; children: React.ReactNode; label: string }) {
+function DarkSection({ id, n, children, label, anchor }: { id: "v1" | "v2"; n: number; children: React.ReactNode; label: string; anchor?: string }) {
   return (
-    <section data-static={label} className="relative flex min-h-svh flex-col justify-end overflow-hidden bg-void px-[5vw] pt-28 pb-16">
+    <section id={anchor} data-static={label} className="relative flex min-h-svh flex-col justify-end overflow-hidden bg-void px-[5vw] pt-28 pb-16">
       <Frame id={id} n={n} />
       <div aria-hidden="true" className="absolute inset-0" style={{ background: SCRIM }} />
       <div className="relative z-10 flex max-w-4xl flex-col gap-4">{children}</div>
@@ -44,7 +44,7 @@ export function HeroStatic({ copy }: { copy: Copy }) {
 /** Faixa de clientes sem movimento: grade centralizada, com uma cópia de cada logo. */
 export function LogosStatic({ copy }: { copy: Copy }) {
   return (
-    <section data-static="logos" className="border-y border-white/10 bg-void px-[5vw] py-16">
+    <section id="clientes" data-static="logos" className="border-y border-white/10 bg-void px-[5vw] py-16">
       <p className="eyebrow m-0 mb-10 text-center font-display font-bold text-amber uppercase">{copy.logos.label}</p>
       <LogosMarquee listLabel={copy.logos.listLabel} still />
     </section>
@@ -53,7 +53,7 @@ export function LogosStatic({ copy }: { copy: Copy }) {
 
 export function Section2Static({ copy }: { copy: Copy }) {
   return (
-    <DarkSection id="v1" n={60} label="section-2">
+    <DarkSection id="v1" n={60} label="section-2" anchor="servicos">
       <p className={eyebrow}>{copy.s2.eyebrow}</p>
       <h2 className={title}>{copy.s2.title}</h2>
       <ol aria-label={copy.s2.flow.label} className="m-0 flex max-w-xl list-none flex-col gap-3 p-0">

@@ -1,10 +1,11 @@
 import { clamp01 } from "../scroll/math";
+import { HERO_FLOW_STOP } from "./hero-timeline";
 
 /** Geometria de um palco preso: topo do contêiner no documento, altura do contêiner e altura do quadro sticky. */
 export type StageBox = { wrapperTop: number; wrapperHeight: number; stickyHeight: number };
 
 /** Em que ponto do palco cada âncora aterrissa (0–1). O padrão é o meio, onde o conteúdo está inteiro na tela. */
-export const ANCHOR_PROGRESS: Record<string, number> = { chatbot: 0.5 };
+export const ANCHOR_PROGRESS: Record<string, number> = { chatbot: 0.5, servicos: HERO_FLOW_STOP, clientes: HERO_FLOW_STOP };
 
 /**
  * Posição de rolagem (px do documento) para um progresso dentro de um palco. Um link `#id` para algo dentro de um

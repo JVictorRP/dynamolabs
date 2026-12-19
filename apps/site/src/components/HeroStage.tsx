@@ -216,6 +216,7 @@ function AnimatedHeroStage() {
 
         {/* Faixa "Quem já atendemos", no rodapé da tela. É peça da cena do fluxo: entra e sai junto com o conteúdo do canto superior direito, nunca sozinha. */}
         <section
+          id="clientes"
           data-logos
           data-scene-item="flow"
           aria-label={copy.logos.label}
@@ -237,7 +238,7 @@ function AnimatedHeroStage() {
         )}
         {s2 && (
           <>
-            <p data-copy="s2" data-scene-item="flow" className="scene-item eyebrow absolute m-0 font-display font-bold text-amber uppercase" style={style({ left: s2.left, bottom: s2.bottom + s2BlockPx + GAP, maxWidth: layouts!.vp.w - s2.left - layouts!.hero.left, "--n": 0 } as CSSProperties)}>
+            <p id="servicos" data-copy="s2" data-scene-item="flow" className="scene-item eyebrow absolute m-0 font-display font-bold text-amber uppercase" style={style({ left: s2.left, bottom: s2.bottom + s2BlockPx + GAP, maxWidth: layouts!.vp.w - s2.left - layouts!.hero.left, "--n": 0 } as CSSProperties)}>
               {copy.s2.eyebrow}
             </p>
             <FlowDiagram

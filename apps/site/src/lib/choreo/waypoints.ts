@@ -1,4 +1,5 @@
 import { stageAnchorY, type StageBox } from "./anchors";
+import { HERO_FLOW_STOP } from "./hero-timeline";
 import type { StageId } from "./register-stage";
 
 /**
@@ -8,7 +9,7 @@ import type { StageId } from "./register-stage";
  * (o texto termina de entrar em 0,10 e a primeira mensagem só chega perto de 0,29) e com a conversa completa (ela termina
  * em 0,92 do palco); entre as duas a rolagem é livre. O vídeo final para com o botão de contato visível (`CTA_PROGRESS`, 0,92).
  */
-export const WAYPOINT_PROGRESS = { "hero-s2": [0, 0.84], chat: [0.16, 0.9], video2: [0.92] } as const;
+export const WAYPOINT_PROGRESS = { "hero-s2": [0, HERO_FLOW_STOP], chat: [0.16, 0.9], video2: [0.92] } as const;
 
 const MERGE_PX = 2;
 const DEFAULT_TOLERANCE_PX = 12;

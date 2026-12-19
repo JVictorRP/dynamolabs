@@ -60,9 +60,9 @@ describe("copy has the same shape in every language", () => {
 
     it(`${lang}: in-page anchors are the same in every language`, () => {
       const c = getCopy(lang);
-      expect(c.nav.links.map((l) => l.href)).toEqual(["#chatbot", "#contato"]);
+      expect(c.nav.links.map((l) => l.href)).toEqual(["#servicos", "#clientes"]);
       expect(c.nav.cta.href).toBe("#contato");
-      expect(c.footer.nav.map((l) => l.href)).toEqual(["#chatbot", "#top"]);
+      expect(c.footer.nav.map((l) => l.href)).toEqual(["#servicos", "#clientes", "#top"]);
     });
   }
 

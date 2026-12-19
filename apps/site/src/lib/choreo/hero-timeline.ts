@@ -28,3 +28,6 @@ export const HERO_TIMELINE = {
   /** Respiro final: escurece até quase preto enquanto o cartão do chat desliza por cima. */
   breather: [0.94, 1],
 } as const;
+
+/** Progresso do palco `hero-s2` em que a rolagem guiada para na cena do fluxo (com a faixa de clientes já dentro). Os links Serviços e Clientes do menu caem aqui. */
+export const HERO_FLOW_STOP = 0.84;

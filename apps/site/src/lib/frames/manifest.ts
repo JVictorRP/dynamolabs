@@ -7,7 +7,7 @@ export type FrameManifest = {
   frames: number;
   tiers: {
     desktop: { width: 1920; height: number };
-    mobile: { width: 960; height: number };
+    mobile: { width: number; height: number };
   };
   /** Id dos bytes dos frames (muda se qualquer frame ou pôster mudar). Vai na URL, em `?v=`. */
   version?: string;

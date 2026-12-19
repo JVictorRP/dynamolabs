@@ -11,8 +11,8 @@ export const pt: Copy = {
   aria: { mainNav: "Principal", footerNav: "Rodapé", home: "Dynamo, início" },
   nav: {
     links: [
-      { href: "#chatbot", label: "Chatbot" },
-      { href: "#contato", label: "Contato" },
+      { href: "#servicos", label: "Serviços" },
+      { href: "#clientes", label: "Clientes" },
     ],
     cta: { href: "#contato", label: "Fale conosco" },
   },
@@ -69,7 +69,8 @@ export const pt: Copy = {
     phrase: "VAMOS\nCONVERSAR?",
     line: "DYNAMO LABS · MARKETING COM IA E AUTOMAÇÃO",
     nav: [
-      { href: "#chatbot", label: "Chatbot" },
+      { href: "#servicos", label: "Serviços" },
+      { href: "#clientes", label: "Clientes" },
       { href: "#top", label: "Início" },
     ],
     legal: [
