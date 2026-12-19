@@ -14,8 +14,8 @@ const boxes = {
 describe("buildWaypoints (as paradas da rolagem guiada)", () => {
   const points = buildWaypoints(boxes, { footerTop: 13500, maxScroll: 14400 });
 
-  it("em ordem: topo, faixa de clientes, controle do fluxo, chat (abertura e conversa completa), vídeo final, rodapé", () => {
-    expect(points).toHaveLength(7);
+  it("em ordem: topo, fluxo com a faixa de clientes, chat (abertura e conversa completa), vídeo final, rodapé", () => {
+    expect(points).toHaveLength(6);
     expect([...points].sort((a, b) => a - b)).toEqual(points);
   });
 
@@ -23,47 +23,40 @@ describe("buildWaypoints (as paradas da rolagem guiada)", () => {
     expect(points[0]).toBe(0);
   });
 
-  it("a faixa de clientes (seção 2) para com todos os logos visíveis: depois de entrar e antes de sair", () => {
-    const logos = WAYPOINT_PROGRESS["hero-s2"][1];
-    expect(points[1]).toBeCloseTo(logos * 5600, 6);
-    expect(logos).toBeGreaterThanOrEqual(HERO_TIMELINE.logosIn[1]);
-    expect(logos).toBeLessThanOrEqual(HERO_TIMELINE.logosOut[0]);
+  it("não há parada só com a faixa de clientes: a única parada depois do topo já tem o conteúdo do fluxo e a faixa juntos", () => {
+    expect(WAYPOINT_PROGRESS["hero-s2"]).toEqual([0, 0.84]);
+    expect(WAYPOINT_PROGRESS["hero-s2"].map((p) => sceneAt(p, "hero"))).toEqual(["hero", "flow"]);
   });
 
-  it("o controle do fluxo (seção 3) para dentro da cena do fluxo, com folga depois da troca e antes do respiro final", () => {
-    const flow = WAYPOINT_PROGRESS["hero-s2"][2];
-    expect(points[2]).toBeCloseTo(flow * 5600, 6);
-    expect(flow).toBeGreaterThanOrEqual(HERO_SCENES.flow.enter + 0.1); // a cena já trocou e a coreografia (~0,9 s) já terminou
-    expect(flow).toBeLessThan(HERO_TIMELINE.breather[0]); // antes do respiro final
-  });
-
-  it("cada parada do hero cai dentro da cena dela: hero, clientes, fluxo (e as paradas são 0, 0,52 e 0,84)", () => {
-    expect(WAYPOINT_PROGRESS["hero-s2"]).toEqual([0, 0.52, 0.84]);
-    expect(WAYPOINT_PROGRESS["hero-s2"].map((p) => sceneAt(p, "hero"))).toEqual(["hero", "clients", "flow"]);
+  it("a parada do fluxo fica com folga depois da troca de cena (a coreografia termina) e antes do respiro final", () => {
+    const flow = WAYPOINT_PROGRESS["hero-s2"][1];
+    expect(points[1]).toBeCloseTo(flow * 5600, 6);
+    expect(flow).toBeGreaterThanOrEqual(HERO_SCENES.flow.enter + 0.1);
+    expect(flow).toBeLessThan(HERO_TIMELINE.breather[0]);
   });
 
   it("o chat tem duas paradas: a abertura (título e celular no lugar, antes da primeira mensagem) e a conversa completa", () => {
     const [intro, done] = WAYPOINT_PROGRESS.chat;
-    expect(points[3]).toBeCloseTo(5840 + intro * 3500, 6);
-    expect(points[4]).toBeCloseTo(5840 + done * 3500, 6);
+    expect(points[2]).toBeCloseTo(5840 + intro * 3500, 6);
+    expect(points[3]).toBeCloseTo(5840 + done * 3500, 6);
     expect(intro).toBeGreaterThanOrEqual(0.1); // o texto da seção termina de entrar em 0,10
     expect(intro).toBeLessThan(0.25); // a primeira mensagem entra em ~0,29 (a conversa corre de 0,04 a 0,92)
     expect(done).toBeGreaterThanOrEqual(0.9); // conversa termina em 0,92 do palco do chat
   });
 
   it("o vídeo final para com o botão de contato visível", () => {
-    expect(points[5]).toBeCloseTo(10080 + WAYPOINT_PROGRESS.video2[0] * 3000, 6);
+    expect(points[4]).toBeCloseTo(10080 + WAYPOINT_PROGRESS.video2[0] * 3000, 6);
     expect(WAYPOINT_PROGRESS.video2[0]).toBeGreaterThanOrEqual(0.9); // botão de contato inteiro (CTA_PROGRESS)
   });
 
   it("o rodapé é a última parada, e nenhuma passa do fim da página", () => {
-    expect(points[6]).toBe(13500);
+    expect(points[5]).toBe(13500);
     expect(buildWaypoints(boxes, { footerTop: 20000, maxScroll: 14400 }).at(-1)).toBe(14400);
   });
 
   it("paradas que caem a menos de 2 px uma da outra viram uma só", () => {
     const squeezed = buildWaypoints(boxes, { footerTop: 10080 + WAYPOINT_PROGRESS.video2[0] * 3000 + 1, maxScroll: 14400 });
-    expect(squeezed).toHaveLength(6);
+    expect(squeezed).toHaveLength(5);
   });
 });
 

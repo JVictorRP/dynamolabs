@@ -171,20 +171,20 @@ html[data-intro="wait"] .k-hero .k-char {
   transform: translateY(118%);
   font-variation-settings: "wdth" 62;
   animation:
-    k-rise-late 0.7s cubic-bezier(0.16, 1, 0.3, 1) 4.5s both,
-    k-stretch-late 0.9s cubic-bezier(0.65, 0, 0.35, 1) 4.55s both;
+    k-rise-late 0.45s cubic-bezier(0.16, 1, 0.3, 1) 4.5s both,
+    k-stretch-late 0.55s cubic-bezier(0.65, 0, 0.35, 1) 4.53s both;
 }
 html[data-intro="done"] .k-hero .k-char {
   animation:
-    k-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both,
-    k-stretch 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+    k-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both,
+    k-stretch 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
   animation-delay:
-    calc(var(--i) * var(--k-step, 12ms) + var(--k-base, 40ms) + var(--k-extra, 0ms)),
-    calc(var(--i) * var(--k-step, 12ms) + var(--k-base, 40ms) + var(--k-extra, 0ms) + 80ms);
+    calc(var(--i) * var(--k-step, 8ms) + var(--k-base, 20ms) + var(--k-extra, 0ms)),
+    calc(var(--i) * var(--k-step, 8ms) + var(--k-base, 20ms) + var(--k-extra, 0ms) + 50ms);
 }
 @media (min-width: 768px) {
   .k-hero {
-    --k-step: 16ms;
+    --k-step: 10ms;
   }
 }
 @media (scripting: none) {
@@ -213,23 +213,23 @@ html[data-intro="done"] .k-hero .k-char {
 [data-scene="flow"] .k-scene .k-char,
 [data-scene="in"] .k-scene .k-char {
   animation:
-    k-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both,
-    k-stretch 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
-  /* 330 ms = atraso da peça do título na coreografia (250 ms + --n 1 x 80 ms). */
+    k-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both,
+    k-stretch 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+  /* 180 ms = atraso da peça do título na coreografia (120 ms + --n 1 x 60 ms). */
   animation-delay:
-    calc(var(--i) * var(--k-step, 12ms) + 330ms + var(--k-extra, 0ms)),
-    calc(var(--i) * var(--k-step, 12ms) + 330ms + var(--k-extra, 0ms) + 80ms);
+    calc(var(--i) * var(--k-step, 8ms) + 180ms + var(--k-extra, 0ms)),
+    calc(var(--i) * var(--k-step, 8ms) + 180ms + var(--k-extra, 0ms) + 50ms);
 }
 @media (min-width: 768px) {
   .k-scene {
-    --k-step: 16ms;
+    --k-step: 10ms;
   }
 }
 
 /* ------------------------------------------------------------------------------------------------------------------
-   Cenas dos palcos (ver src/lib/choreo/scenes.ts). O quadro do palco leva `data-scene="hero|clients|flow"` (hero) ou `"in"` (vídeo final); cada peça
-   leva `data-scene-item` (a que cenas pertence) e `--n` (ordem na coreografia). Entrar: 0,7 s com atraso de 250 ms mais
-   80 ms por peça. Sair: 0,35 s, sem atraso. Tudo por tempo, nada depende da velocidade da rolagem.
+   Cenas dos palcos (ver src/lib/choreo/scenes.ts). O quadro do palco leva `data-scene="hero|flow"` (hero) ou `"in"` (vídeo final); cada peça
+   leva `data-scene-item` (a que cenas pertence) e `--n` (ordem na coreografia). Entrar: 0,5 s com atraso de 120 ms mais
+   60 ms por peça. Sair: 0,35 s, sem atraso. Tudo por tempo, nada depende da velocidade da rolagem.
    ------------------------------------------------------------------------------------------------------------------ */
 .scene-item {
   opacity: 0;
@@ -239,14 +239,13 @@ html[data-intro="done"] .k-hero .k-char {
     transform 0.35s ease;
 }
 [data-scene="hero"] .scene-item[data-scene-item~="hero"],
-[data-scene="clients"] .scene-item[data-scene-item~="clients"],
 [data-scene="flow"] .scene-item[data-scene-item~="flow"],
 [data-scene="in"] .scene-item[data-scene-item~="in"] {
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.7s ease calc(250ms + var(--n, 0) * 80ms),
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) calc(250ms + var(--n, 0) * 80ms);
+    opacity 0.5s ease calc(120ms + var(--n, 0) * 60ms),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(120ms + var(--n, 0) * 60ms);
 }
 
 /* Gancho de teste (registerHideText): esconde os títulos de verdade, para medir o vídeo sem texto por cima. */

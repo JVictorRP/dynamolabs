@@ -178,7 +178,7 @@ function AnimatedVideo2Stage() {
   const style = (s: CSSProperties) => s;
 
   return (
-    <StageShell id="video2" pinVh={300} onProgress={onProgress} onActiveChange={onActiveChange} overlapVh={STAGE_OVERLAP_VH} edge="dark" zIndex={30}>
+    <StageShell id="video2" pinVh={300} onProgress={onProgress} onActiveChange={onActiveChange} overlapVh={STAGE_OVERLAP_VH} zIndex={30}>
       <div ref={rootRef} data-renderer={renderer ?? "loading"} data-scene={scene} className="relative h-full w-full bg-void">
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
 

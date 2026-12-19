@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { headerState } from "../src/lib/choreo/header-state";
-import { HERO_SCENES, HERO_TIMELINE as T } from "../src/lib/choreo/hero-timeline";
+import { HERO_TIMELINE as T } from "../src/lib/choreo/hero-timeline";
 
 describe("headerState in the video stage (hero + section 2)", () => {
   it("starts transparent with the light logo over the opening shot", () => {
@@ -12,10 +12,10 @@ describe("headerState in the video stage (hero + section 2)", () => {
   });
 
   it("is compact after the hero and shows how far the video went", () => {
-    const p = 0.6;
+    const p = 0.4;
     const s = headerState({ section: "hero-s2", p });
     expect(s.variant).toBe("compact");
-    expect(s.indicator).toBeCloseTo((p - T.heroOut[1]) / (HERO_SCENES.flow.enter - T.heroOut[1]), 3);
+    expect(s.indicator).toBeCloseTo((p - T.heroOut[1]) / (T.logosOut[0] - T.heroOut[1]), 3);
     expect(headerState({ section: "hero-s2", p: 0.95 }).indicator).toBe(1);
   });
 });

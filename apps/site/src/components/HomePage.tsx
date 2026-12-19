@@ -33,8 +33,8 @@ export function HomePage({ lang }: { lang: Lang }) {
         {/* Sem JavaScript: seções estáticas no lugar dos palcos (que o CSS esconde em `scripting: none`). */}
         <noscript>
           <HeroStatic copy={copy} />
-          <LogosStatic copy={copy} />
           <Section2Static copy={copy} />
+          <LogosStatic copy={copy} />
           <ChatStatic copy={copy} />
           <Video2Static copy={copy} />
         </noscript>

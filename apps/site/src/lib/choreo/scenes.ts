@@ -1,17 +1,12 @@
 import { HERO_SCENES, type HeroScene } from "./hero-timeline";
 
-const ORDER: HeroScene[] = ["hero", "clients", "flow"];
-
 /**
  * A cena ativa do palco do hero para o progresso `p`, dada a cena anterior. Histerese: entre `leave` e `enter` vale a
- * anterior, então rolar para a frente e para trás em cima de um limiar não pisca. Pode pular duas cenas de uma vez
- * (página recarregada no meio, pulo guiado).
+ * anterior, então rolar para a frente e para trás em cima do limiar não pisca.
  */
 export function sceneAt(p: number, previous: HeroScene): HeroScene {
-  let i = ORDER.indexOf(previous);
-  while (i < ORDER.length - 1 && p >= HERO_SCENES[ORDER[i + 1] as "clients" | "flow"].enter) i++;
-  while (i > 0 && p < HERO_SCENES[ORDER[i] as "clients" | "flow"].leave) i--;
-  return ORDER[i];
+  if (previous === "hero") return p >= HERO_SCENES.flow.enter ? "flow" : "hero";
+  return p < HERO_SCENES.flow.leave ? "hero" : "flow";
 }
 
 export type Video2Scene = "out" | "in";

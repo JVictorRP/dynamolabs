@@ -34,17 +34,18 @@ describe("CLIENT_LOGOS (faixa Quem já atendemos)", () => {
 });
 
 describe("HERO_SCENES e HERO_TIMELINE (cenas do palco do hero)", () => {
-  it("os limiares de troca caem dentro das janelas dos véus, na ordem hero, clientes, fluxo, respiro", () => {
-    const { clients, flow } = HERO_SCENES;
-    expect(clients.leave).toBeLessThan(clients.enter);
+  it("o limiar do fluxo cai dentro da janela do véu que entra, e os véus se encontram sem buraco", () => {
+    const { flow } = HERO_SCENES;
     expect(flow.leave).toBeLessThan(flow.enter);
-    expect(clients.enter).toBeLessThan(flow.leave); // a folga de uma troca nunca encosta na da outra
-    expect(T.logosIn[0]).toBeLessThanOrEqual(clients.enter);
-    expect(clients.enter).toBeLessThanOrEqual(T.logosIn[1]);
-    expect(T.logosOut[0]).toBeLessThanOrEqual(flow.enter);
-    expect(flow.enter).toBeLessThanOrEqual(T.logosOut[1]);
-    expect(T.s2Title[0] - 0.04).toBeLessThanOrEqual(flow.enter); // o véu do fluxo já está entrando quando a cena troca
-    expect(flow.enter).toBeLessThan(T.breather[0]);
+    expect(T.logosIn[0]).toBeLessThanOrEqual(flow.enter);
+    expect(flow.enter).toBeLessThanOrEqual(T.logosIn[1]);
+    expect(flow.enter).toBeLessThan(T.logosOut[0]);
+    expect(T.s2Title[0] - 0.04).toBeLessThanOrEqual(T.logosOut[1]); // o véu do lado direito já entra antes de o véu cheio sair
+    expect(T.logosOut[1]).toBeLessThan(T.breather[0]);
     expect(T.heroOut[1]).toBeLessThanOrEqual(T.logosIn[1]);
+  });
+
+  it("só há duas cenas: o hero e o fluxo (a faixa de clientes é peça do fluxo)", () => {
+    expect(Object.keys(HERO_SCENES)).toEqual(["flow"]);
   });
 });

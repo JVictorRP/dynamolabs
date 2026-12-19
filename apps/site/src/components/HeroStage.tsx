@@ -46,8 +46,8 @@ export function HeroStage() {
   return reduced ? (
     <>
       <HeroStatic copy={copy} />
-      <LogosStatic copy={copy} />
       <Section2Static copy={copy} />
+      <LogosStatic copy={copy} />
     </>
   ) : (
     <AnimatedHeroStage />
@@ -70,7 +70,7 @@ function AnimatedHeroStage() {
   // sempre sem ninguém ver, gastando CPU e bateria.
   const [thoughtsOn, setThoughtsOn] = useState(true);
   const [logosOn, setLogosOn] = useState(false);
-  // Cena ativa (hero, clientes, fluxo): o texto de cada uma entra inteiro por tempo quando ela fica ativa. Nasce no hero (HTML do servidor).
+  // Cena ativa (hero ou fluxo com a faixa de clientes): o texto de cada uma entra inteiro por tempo quando ela fica ativa. Nasce no hero (HTML do servidor).
   const [scene, setScene] = useState<HeroScene>("hero");
   const sceneRef = useRef<HeroScene>("hero");
 
@@ -214,10 +214,10 @@ function AnimatedHeroStage() {
           {copy.hero.cue}
         </p>
 
-        {/* Seção 2: faixa "Quem já atendemos", no rodapé da tela. Chega depois do hero e fica embaixo da seção 3. */}
+        {/* Faixa "Quem já atendemos", no rodapé da tela. É peça da cena do fluxo: entra e sai junto com o conteúdo do canto superior direito, nunca sozinha. */}
         <section
           data-logos
-          data-scene-item="clients flow"
+          data-scene-item="flow"
           aria-label={copy.logos.label}
           className="scene-item absolute inset-x-0 bottom-0 border-t border-white/10 pt-[clamp(18px,3svh,32px)] pb-[clamp(24px,5svh,48px)]"
         >

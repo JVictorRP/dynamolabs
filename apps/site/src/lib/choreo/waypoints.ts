@@ -2,13 +2,13 @@ import { stageAnchorY, type StageBox } from "./anchors";
 import type { StageId } from "./register-stage";
 
 /**
- * Progresso de cada palco em que a rolagem guiada para (0–1). O hero para uma vez por cena (`HERO_SCENES`): no começo, no
- * meio da cena de clientes e no meio da cena do fluxo (a coreografia de cada cena leva ~0,9 s e a parada guiada leva 1,2 s,
- * então ela já chega completa). O chat para duas vezes: na abertura
+ * Progresso de cada palco em que a rolagem guiada para (0–1). O hero para duas vezes: no começo e na cena do fluxo (que
+ * traz a faixa de clientes junto; não há parada só com a faixa), já com a coreografia terminada (ela leva ~0,6 s e o pulo
+ * guiado leva 1,2 s). O chat para duas vezes: na abertura
  * (o texto termina de entrar em 0,10 e a primeira mensagem só chega perto de 0,29) e com a conversa completa (ela termina
  * em 0,92 do palco); entre as duas a rolagem é livre. O vídeo final para com o botão de contato visível (`CTA_PROGRESS`, 0,92).
  */
-export const WAYPOINT_PROGRESS = { "hero-s2": [0, 0.52, 0.84], chat: [0.16, 0.9], video2: [0.92] } as const;
+export const WAYPOINT_PROGRESS = { "hero-s2": [0, 0.84], chat: [0.16, 0.9], video2: [0.92] } as const;
 
 const MERGE_PX = 2;
 const DEFAULT_TOLERANCE_PX = 12;

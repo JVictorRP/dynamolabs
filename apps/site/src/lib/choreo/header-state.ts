@@ -1,5 +1,5 @@
 import { segment } from "../scroll/math";
-import { HERO_SCENES, HERO_TIMELINE as T } from "./hero-timeline";
+import { HERO_TIMELINE as T } from "./hero-timeline";
 
 export type SiteSection = "hero-s2" | "chat" | "video2" | "footer";
 export type SiteProgress = { section: SiteSection; p: number };
@@ -13,7 +13,7 @@ const light = (): HeaderState => ({ variant: "light", logo: "grafite", indicator
 export function headerState({ section, p }: SiteProgress): HeaderState {
   switch (section) {
     case "hero-s2": {
-      const indicator = segment(p, T.heroOut[1], HERO_SCENES.flow.enter);
+      const indicator = segment(p, T.heroOut[1], T.logosOut[0]);
       if (p < T.heroOut[0]) return dark("transparent", indicator);
       if (p < T.heroOut[1]) return dark("glass", indicator);
       return dark("compact", indicator);

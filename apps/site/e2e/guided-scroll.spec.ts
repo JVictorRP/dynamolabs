@@ -15,14 +15,11 @@ async function settleAt(page: Page, id: Id, target: number) {
   await page.waitForFunction(([i, t]) => Math.abs((window.__dynamo?.progress[i as Id] ?? -1) - (t as number)) < 0.03, [id, target] as const, { timeout: 10_000 });
 }
 
-test("each wheel click goes to the next section: clients strip, flow, chat opening, closing video, and back (the chat itself scrolls freely)", async ({ page }) => {
+test("each wheel click goes to the next section: flow (with the clients strip), chat opening, closing video, and back (the chat itself scrolls freely)", async ({ page }) => {
   await open(page);
   await lenisOn(page);
   await page.mouse.wheel(0, 100);
-  await settleAt(page, "hero-s2", 0.52); // faixa de clientes (seção 2), com um só clique
-  await page.waitForTimeout(400);
-  await page.mouse.wheel(0, 100);
-  await settleAt(page, "hero-s2", 0.84); // controle do fluxo (seção 3) inteiro
+  await settleAt(page, "hero-s2", 0.84); // fluxo (seção 3) com a faixa de clientes junto, com um só clique
   await page.waitForTimeout(400);
   await page.mouse.wheel(0, 100);
   await settleAt(page, "chat", 0.16); // abertura do chat: celular no lugar, conversa por começar
@@ -53,16 +50,16 @@ test("each wheel click goes to the next section: clients strip, flow, chat openi
   await settleAt(page, "hero-s2", 0.84);
 });
 
-test("two quick clicks are one gesture: they go to the clients strip, not past it", async ({ page }) => {
+test("two quick clicks are one gesture: they go to the flow scene, not past it", async ({ page }) => {
   await open(page);
   await lenisOn(page);
   await page.mouse.wheel(0, 100);
   await page.waitForTimeout(150);
   await page.mouse.wheel(0, 100);
-  await settleAt(page, "hero-s2", 0.52);
+  await settleAt(page, "hero-s2", 0.84);
   await page.waitForTimeout(500);
   expect(await progress(page, "chat")).toBeLessThan(0.05);
-  expect(await progress(page, "hero-s2")).toBeLessThan(0.56);
+  expect(await progress(page, "hero-s2")).toBeLessThan(0.88);
 });
 
 test("a click up at the top of the page does nothing, and a click down from the footer does not trap the scroll", async ({ page }) => {

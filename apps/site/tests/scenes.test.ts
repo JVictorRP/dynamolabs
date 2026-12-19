@@ -1,27 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { sceneAt, video2SceneAt } from "../src/lib/choreo/scenes";
 
-describe("sceneAt (cena ativa do palco do hero, com histerese)", () => {
+describe("sceneAt (cena ativa do palco do hero: o hero, ou o fluxo com a faixa de clientes junto; com histerese)", () => {
   it("no começo é o hero, e entre 0,18 e 0,22 vale a cena anterior (sem piscar)", () => {
     expect(sceneAt(0, "hero")).toBe("hero");
     expect(sceneAt(0.21, "hero")).toBe("hero");
-    expect(sceneAt(0.21, "clients")).toBe("clients");
+    expect(sceneAt(0.21, "flow")).toBe("flow");
   });
 
-  it("passa para os clientes em 0,22 e volta ao hero abaixo de 0,18", () => {
-    expect(sceneAt(0.22, "hero")).toBe("clients");
-    expect(sceneAt(0.3, "hero")).toBe("clients");
-    expect(sceneAt(0.17, "clients")).toBe("hero");
+  it("passa para o fluxo em 0,22 e volta ao hero abaixo de 0,18", () => {
+    expect(sceneAt(0.22, "hero")).toBe("flow");
+    expect(sceneAt(0.5, "hero")).toBe("flow");
+    expect(sceneAt(0.17, "flow")).toBe("hero");
   });
 
-  it("passa para o fluxo em 0,66 e volta aos clientes abaixo de 0,62; entre os dois vale a anterior", () => {
-    expect(sceneAt(0.64, "clients")).toBe("clients");
-    expect(sceneAt(0.64, "flow")).toBe("flow");
-    expect(sceneAt(0.7, "clients")).toBe("flow");
-    expect(sceneAt(0.6, "flow")).toBe("clients");
-  });
-
-  it("pula duas cenas de uma vez (página recarregada no meio, ou pulo guiado do chat de volta ao topo)", () => {
+  it("recarregada no meio ou depois de um pulo guiado, cai direto na cena certa", () => {
     expect(sceneAt(0.9, "hero")).toBe("flow");
     expect(sceneAt(0.05, "flow")).toBe("hero");
   });
@@ -37,7 +30,7 @@ describe("sceneAt (cena ativa do palco do hero, com histerese)", () => {
       scene = sceneAt(p, scene);
       seen.push(scene);
     }
-    expect(seen).toEqual(["hero", "clients", "clients", "clients", "clients", "clients", "clients", "clients"]);
+    expect(seen).toEqual(["hero", "flow", "flow", "flow", "flow", "flow", "flow", "flow"]);
   });
 });
 

@@ -1,17 +1,20 @@
 /**
- * Palco do hero (progresso 0–1 do palco `hero-s2`): três cenas, cada uma com todo o conteúdo entrando junto POR TEMPO
+ * Palco do hero (progresso 0–1 do palco `hero-s2`): duas cenas (hero, fluxo com a faixa de clientes), cada uma com todo o conteúdo entrando junto POR TEMPO
  * (ver `scenes.ts` e as classes `.scene-item` em globals.css). O progresso só decide QUANDO a cena troca (`HERO_SCENES`) e
  * move o vídeo e os véus pretos (`HERO_TIMELINE`, janelas contínuas, são fundo e não texto). Mudar um tempo = mudar aqui.
  */
 export const HERO_PIN_VH = 320;
 
-/** Limiares de troca de cena. `enter` vale ao rolar para a frente, `leave` ao voltar (a folga entre os dois evita piscar). */
+/**
+ * Limiar de troca de cena. `enter` vale ao rolar para a frente, `leave` ao voltar (a folga entre os dois evita piscar).
+ * Só há duas cenas: o hero e o fluxo. A faixa de clientes é peça da cena do fluxo (entra e sai junto com o conteúdo do canto
+ * superior direito), então ela nunca aparece sozinha.
+ */
 export const HERO_SCENES = {
-  clients: { enter: 0.22, leave: 0.18 },
-  flow: { enter: 0.66, leave: 0.62 },
+  flow: { enter: 0.22, leave: 0.18 },
 } as const;
 
-export type HeroScene = "hero" | "clients" | "flow";
+export type HeroScene = "hero" | "flow";
 
 /** Janelas contínuas (véus, respiro e menu), alinhadas aos limiares acima. */
 export const HERO_TIMELINE = {

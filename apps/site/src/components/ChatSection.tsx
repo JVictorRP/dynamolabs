@@ -43,7 +43,7 @@ export function ChatSection() {
   };
 
   return (
-    <StageShell id="chat" pinVh={reduced ? 0 : 350} onProgress={setP} overlapVh={reduced ? 0 : STAGE_OVERLAP_VH} edge="light" zIndex={20}>
+    <StageShell id="chat" pinVh={reduced ? 0 : 350} onProgress={setP} overlapVh={reduced ? 0 : STAGE_OVERLAP_VH} zIndex={20}>
       <div
         id="chatbot"
         className="relative h-full w-full overflow-hidden bg-white text-graphite"

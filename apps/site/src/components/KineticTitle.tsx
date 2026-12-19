@@ -21,7 +21,7 @@ export function KineticTitle({ text, keyword, className = "", style, lastLineSca
               <span key={w}>
                 <span className="k-word">
                   {[...word].map((char, c) => (
-                    <span key={c} className={`k-char ${isKeyword ? "text-amber" : ""}`} style={{ "--i": index++, ...(isKeyword ? { "--k-extra": "120ms" } : {}) } as CSSProperties}>
+                    <span key={c} className={`k-char ${isKeyword ? "text-amber" : ""}`} style={{ "--i": index++, ...(isKeyword ? { "--k-extra": "70ms" } : {}) } as CSSProperties}>
                       {char}
                     </span>
                   ))}

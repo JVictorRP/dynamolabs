@@ -35,18 +35,22 @@ test("hero: the real h1 is in the DOM at the bottom-left and the canvas is decor
   expect(c.y).toBeGreaterThan(vp.height / 2);
 });
 
-test("section 2: the clients strip shows all fourteen logos while the hero copy is gone", async ({ page }) => {
+test("the clients strip never shows without the flow content: at every progress after the scene change, both are on screen together; before it, neither", async ({ page }) => {
   await open(page);
+  for (const p of [0.05, 0.15, 0.3, 0.52, 0.84]) {
+    await goTo(page, p);
+    const strip = Number((await opacityOf(page, "[data-logos]"))[0]);
+    const flow = await opacityOf(page, '[data-copy="s2"]');
+    const withFlow = p >= 0.22;
+    expect(strip, `strip at ${p}`).toBe(withFlow ? 1 : 0);
+    for (const o of flow) expect(o, `flow eyebrow at ${p}`).toBe(withFlow ? 1 : 0);
+  }
   await goTo(page, 0.52);
-  for (const o of await opacityOf(page, '[data-copy="hero"], [data-copy="cue"]')) expect(o).toBe(0);
-  expect(await opacityOf(page, '[data-logos]')).toEqual([1]);
   await expect(page.locator('[data-logos] ul > li:not([aria-hidden="true"]) img')).toHaveCount(14);
   const strip = (await page.locator('[data-logos]').boundingBox())!;
   const vp = page.viewportSize()!;
   expect(strip.y).toBeGreaterThan(vp.height * 0.55); // no rodapé da tela
   expect(strip.y + strip.height).toBeLessThanOrEqual(vp.height + 1);
-  // O controle do fluxo ainda não chegou: o título da seção 3 está escondido atrás da máscara.
-  for (const o of await opacityOf(page, '[data-copy="s2"]')) expect(o).toBe(0);
 });
 
 test("section 3: the title sits on the right half, away from the notebook, with the clients strip still at the bottom", async ({ page }) => {
@@ -268,9 +272,9 @@ test("hero: the old tagline is gone and the title enters letter by letter, in fl
 });
 
 // Cada cena aparece inteira e de uma vez: numa parada, todas as peças dela estão em opacidade 1 e as das outras cenas em 0.
-test("each scene shows all of its pieces and none of the others' (hero, clients, flow)", async ({ page }) => {
+test("each scene shows all of its pieces and none of the others' (hero, flow with the clients strip)", async ({ page }) => {
   await open(page);
-  const stops: Array<[number, string[]]> = [[0.05, ["hero"]], [0.52, ["clients"]], [0.84, ["flow", "clients"]]];
+  const stops: Array<[number, string[]]> = [[0.05, ["hero"]], [0.84, ["flow"]]];
   for (const [p, shown] of stops) {
     await goTo(page, p);
     const items = await page.locator('[data-stage="hero-s2"] [data-scene-item]').evaluateAll((els) =>
