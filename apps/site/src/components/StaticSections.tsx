@@ -1,4 +1,5 @@
 import type { Copy } from "@/content/copy/index";
+import { LogosMarquee } from "./LogosMarquee";
 import { ThoughtLineLazy } from "./ThoughtLineLazy";
 
 /**
@@ -35,9 +36,18 @@ export function HeroStatic({ copy }: { copy: Copy }) {
     <DarkSection id="v1" n={1} label="hero">
       <ThoughtLineLazy phrases={copy.hero.thoughts.slice(0, 1)} />
       <p className={eyebrow}>{copy.hero.eyebrow}</p>
-      <p className="m-0 font-display text-[clamp(16px,2.4vw,36px)] font-light text-gray-300 italic">{copy.hero.support}</p>
       <h1 className={title}>{copy.hero.title}</h1>
     </DarkSection>
+  );
+}
+
+/** Faixa de clientes sem movimento: grade centralizada, com uma cópia de cada logo. */
+export function LogosStatic({ copy }: { copy: Copy }) {
+  return (
+    <section data-static="logos" className="border-y border-white/10 bg-void px-[5vw] py-16">
+      <p className="eyebrow m-0 mb-10 text-center font-display font-bold text-amber uppercase">{copy.logos.label}</p>
+      <LogosMarquee listLabel={copy.logos.listLabel} still />
+    </section>
   );
 }
 
@@ -46,13 +56,14 @@ export function Section2Static({ copy }: { copy: Copy }) {
     <DarkSection id="v1" n={60} label="section-2">
       <p className={eyebrow}>{copy.s2.eyebrow}</p>
       <h2 className={title}>{copy.s2.title}</h2>
-      <ul aria-label={copy.s2.servicesLabel} className="m-0 flex max-w-xl list-none flex-col gap-3 p-0">
-        {copy.s2.services.map((service) => (
-          <li key={service.name} className="font-display text-[clamp(16px,1.6vw,24px)] font-light text-mist">
-            <strong className="font-bold text-white">{service.name}.</strong> {service.text}
+      <ol aria-label={copy.s2.flow.label} className="m-0 flex max-w-xl list-none flex-col gap-3 p-0">
+        {copy.s2.flow.steps.map((step) => (
+          <li key={step.name} className="font-display text-[clamp(16px,1.6vw,24px)] font-light text-mist">
+            <strong className="font-bold text-white">{step.name}.</strong> {step.text}
           </li>
         ))}
-      </ul>
+      </ol>
+      <p className="m-0 max-w-xl font-display text-[clamp(14px,1.3vw,20px)] font-light text-gray-300">{copy.s2.flow.caption}</p>
     </DarkSection>
   );
 }

@@ -11,8 +11,16 @@ export type Copy = {
   langLabel: string;
   aria: { mainNav: string; footerNav: string; home: string };
   nav: { links: Link[]; cta: Link };
-  hero: { eyebrow: string; support: string; title: string; keyword: string; cue: string; deco: string[]; /** Frases que o ThoughtLine decorativo alterna acima da sobrancelha. */ thoughts: string[] };
-  s2: { eyebrow: string; title: string; keyword: string; deco: string[]; /** Rótulo acessível do menu de serviços. */ servicesLabel: string; services: { name: string; text: string }[] };
+  hero: { eyebrow: string; title: string; keyword: string; cue: string; deco: string[]; /** Frases que o ThoughtLine decorativo alterna acima da sobrancelha. */ thoughts: string[] };
+  /** Faixa de logos de clientes logo abaixo do hero. */
+  logos: { label: string; listLabel: string };
+  s2: {
+    eyebrow: string;
+    title: string;
+    keyword: string;
+    /** Controle total do fluxo de aquisição: Marketing, Atendimento e CRM, ligados em sequência. */
+    flow: { label: string; steps: { name: string; items: string[]; text: string }[]; caption: string };
+  };
   chat: {
     eyebrow: string;
     title: string;

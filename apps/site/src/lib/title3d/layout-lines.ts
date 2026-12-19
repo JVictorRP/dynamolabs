@@ -7,6 +7,20 @@ export function blockHeightEm(lines: number): number {
   return (lines - 1) * LINE_HEIGHT + CAP_HEIGHT;
 }
 
+/** Ascendente e descendente da Archivo, em em: posicionam a linha de base dentro da caixa de uma linha. */
+const ASCENT = 0.878;
+const DESCENT = 0.21;
+
+/**
+ * Como `blockHeightEm`, para um bloco cuja ÚLTIMA linha tem corpo `lastScale` vezes o das outras (entrelinha 0,9 do próprio
+ * corpo de cada linha). A distância entre as duas últimas linhas de base passa a depender de onde a base cai em cada caixa.
+ */
+export function blockHeightEmScaled(lines: number, lastScale: number): number {
+  if (lines < 2) return CAP_HEIGHT;
+  const gap = LINE_HEIGHT / 2 + (LINE_HEIGHT * lastScale) / 2 + (lastScale - 1) * ((ASCENT - DESCENT) / 2);
+  return (lines - 2) * LINE_HEIGHT + gap + CAP_HEIGHT;
+}
+
 /** Índice (0-based, contando as palavras do texto inteiro) da primeira palavra igual a `word`; -1 se não existir. */
 export function wordIndexOf(text: string, word: string): number {
   return text.split(/\s+/).filter(Boolean).indexOf(word);

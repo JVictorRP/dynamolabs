@@ -50,7 +50,7 @@ describe("copy has the same shape in every language", () => {
     it(`${lang}: titles keep the pt line count`, () => {
       const lines = (s: string) => s.split("\n").length;
       const c = getCopy(lang);
-      expect([lines(c.hero.title), lines(c.s2.title), lines(c.chat.title), lines(c.video2.title)]).toEqual([2, 3, 3, 3]);
+      expect([lines(c.hero.title), lines(c.s2.title), lines(c.chat.title), lines(c.video2.title)]).toEqual([2, 3, 4, 3]);
     });
 
     it(`${lang}: footer legal links point at the legal pages of this language`, () => {
@@ -68,8 +68,8 @@ describe("copy has the same shape in every language", () => {
 
   it("pins the titles decided in the plan", () => {
     const pinned: Record<Exclude<Lang, "pt">, Record<string, string>> = {
-      en: { hero: "MARKETING WITH\nAI THAT SELLS", s2: "AI DOES\nTHE HEAVY\nLIFTING", chat: "ANSWERS IN\nSECONDS, DAY\nAND NIGHT", video2: "YOUR NEXT\nCLIENT HAS\nARRIVED" },
-      es: { hero: "MARKETING CON\nIA QUE VENDE", s2: "LA IA HACE\nEL TRABAJO\nPESADO", chat: "RESPUESTA EN\nSEGUNDOS, DÍA\nY NOCHE", video2: "TU PRÓXIMO\nCLIENTE YA\nLLEGÓ" },
+      en: { hero: "MARKETING WITH\nAI THAT SELLS", s2: "AI DOES\nTHE HEAVY\nLIFTING", chat: "CLIENTS\nCOMING IN,\nYOU'RE IN\nTOTAL CONTROL", video2: "YOUR NEXT\nCLIENT HAS\nARRIVED" },
+      es: { hero: "MARKETING CON\nIA QUE VENDE", s2: "LA IA HACE\nEL TRABAJO\nPESADO", chat: "CLIENTES\nLLEGANDO,\nTÚ EN\nCONTROL TOTAL", video2: "TU PRÓXIMO\nCLIENTE YA\nLLEGÓ" },
     };
     for (const lang of others) {
       const c = getCopy(lang);
@@ -96,22 +96,33 @@ describe("copy has the same shape in every language", () => {
   });
 });
 
-describe("hero thought line and section 2 services", () => {
+describe("hero thought line, client logos label and the section 3 flow", () => {
   for (const lang of LANGS) {
-    it(`${lang}: 3 thought phrases and the 5 services, each with a name and a text`, () => {
+    it(`${lang}: 3 thought phrases, the logos label and the 3-step flow (Marketing, support, CRM), each with items and a text`, () => {
       const c = getCopy(lang);
       expect(c.hero.thoughts).toHaveLength(3);
-      expect(c.s2.services).toHaveLength(5);
-      for (const s of c.s2.services) {
-        expect(s.name.trim()).not.toBe("");
-        expect(s.text.trim()).not.toBe("");
+      expect(c.logos.label.trim()).not.toBe("");
+      expect(c.logos.listLabel.trim()).not.toBe("");
+      expect(c.s2.flow.steps).toHaveLength(3);
+      for (const step of c.s2.flow.steps) {
+        expect(step.name.trim()).not.toBe("");
+        expect(step.text.trim()).not.toBe("");
+        expect(step.items.length).toBeGreaterThanOrEqual(2);
       }
-      expect(c.s2.servicesLabel.trim()).not.toBe("");
+      expect(c.s2.flow.label.trim()).not.toBe("");
+      expect(c.s2.flow.caption.trim()).not.toBe("");
+    });
+
+    it(`${lang}: the hero no longer has the "support" tagline`, () => {
+      expect(getCopy(lang).hero).not.toHaveProperty("support");
     });
   }
 
-  it("pt lists the approved services in order", () => {
-    expect(getCopy("pt").s2.services.map((s) => s.name)).toEqual(["Tráfego pago", "Criativo e conteúdo", "Sites e landing pages", "Sistemas e CRM", "Chatbot e automação com IA"]);
+  it("pt flow covers Marketing (creative, ads, performance), Atendimento (chatbot) and CRM, in order", () => {
+    const steps = getCopy("pt").s2.flow.steps;
+    expect(steps.map((s) => s.name)).toEqual(["Marketing", "Atendimento", "CRM"]);
+    expect(steps[0].items).toEqual(["Criativo", "Ads", "Performance"]);
+    expect(steps[1].items.join(" ")).toContain("Chatbot");
   });
 });
 

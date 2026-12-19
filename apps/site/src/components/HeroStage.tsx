@@ -2,53 +2,51 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { preload } from "react-dom";
-import { TITLE_SIZE_EM } from "@/content/title-sizes";
+import { HERO_LAST_LINE_SCALE, TITLE_SIZE_EM } from "@/content/title-sizes";
 import { registerHideText } from "@/lib/choreo/debug-hooks";
-import { breather, heroScrim, s2Scrim } from "@/lib/choreo/scrims";
-import { heroTitleState, s2TitleState } from "@/lib/choreo/title-motion";
+import { HERO_PIN_VH, HERO_TIMELINE as T, type HeroScene } from "@/lib/choreo/hero-timeline";
+import { sceneAt } from "@/lib/choreo/scenes";
 import type { FrameManifest } from "@/lib/frames/manifest";
-import { blockPlacement, heroLayout, s2Layout, type BlockLayout, type Viewport } from "@/lib/stage/layout";
+import { heroLayout, s2Layout, type BlockLayout, type Viewport } from "@/lib/stage/layout";
 import { createStage } from "@/lib/stage/create-stage";
 import type { StageHandle } from "@/lib/stage/types";
-import { wordIndexOf } from "@/lib/title3d/layout-lines";
-import type { Title3D } from "@/lib/title3d/title3d";
 import { pickTier } from "@/lib/frames/tier";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import heroManifest from "../../public/frames/v1/manifest.json";
 import { DecoText } from "./DecoText";
+import { FlowDiagram } from "./FlowDiagram";
+import { KineticTitle } from "./KineticTitle";
 import { useCopy, useLang } from "./LocaleProvider";
-import { HeroStatic, Section2Static } from "./StaticSections";
-import { ServicesList } from "./ServicesList";
-import { ThoughtLineLazy } from "./ThoughtLineLazy";
+import { LogosMarquee } from "./LogosMarquee";
+import { HeroStatic, LogosStatic, Section2Static } from "./StaticSections";
 import { StageShell } from "./StageShell";
+import { ThoughtLineLazy } from "./ThoughtLineLazy";
 
-const FONT_URL = "/fonts/ArchivoBlack-Regular.ttf";
-const GAP = 18; // px entre o bloco 3D e o texto HTML vizinho
+const GAP = 18; // px entre o bloco do título e o texto vizinho
 
-// Opacidades em função do progresso (--p-hero-s2, 0–1), em CSS puro: sem estado de animação.
+// Véus em função do progresso (--p-hero-s2, 0–1), em CSS puro. O TEXTO não usa isto: entra por cena, por tempo (`.scene-item`).
 const P = "var(--p-hero-s2, 0)";
-const HERO_OPACITY = `clamp(0, calc((0.45 - ${P}) / 0.2), 1)`;
-const CUE_OPACITY = `clamp(0, calc((0.12 - ${P}) / 0.08), 1)`;
-const S2_EYEBROW_OPACITY = `clamp(0, calc((${P} - 0.5) / 0.08), 1)`;
-const S2_BODY_OPACITY = `clamp(0, calc((${P} - 0.56) / 0.07), 1)`;
-// Fallback sem WebGL: o mesmo movimento dos títulos 3D (dobra do hero, subida da seção 2), em CSS 3D puro.
-const HERO_FOLD_3D = `perspective(900px) rotateX(calc(clamp(0, calc((${P} - 0.25) / 0.2), 1) * -69deg))`;
-const S2_RISE_3D = `perspective(900px) rotateX(calc((1 - clamp(0, calc((${P} - 0.45) / 0.15), 1)) * 46deg))`;
-const BREATHER = `clamp(0, calc((${P} - 0.92) / 0.08), 1)`;
+const ramp = (from: number, to: number) => `clamp(0, calc((${P} - ${from}) / ${to - from}), 1)`;
+const fall = (from: number, to: number) => `clamp(0, calc((${to} - ${P}) / ${to - from}), 1)`;
+/** O véu da cena de clientes entra e sai (a seção 3 chega com o véu dela). */
+const LOGOS_VEIL = `calc(${ramp(...T.logosIn)} * ${fall(...T.logosOut)})`;
+/** Véu atrás do bloco do hero: some junto com a cena do hero (continua em função do progresso: é fundo, não texto). */
+const HERO_OPACITY = fall(...T.heroOut);
+const BREATHER = ramp(...T.breather);
 
-type Sizes = { hero: { width: number; height: number }; s2: { width: number; height: number } };
 const POSTER_VERSION = (heroManifest as { version?: string }).version ?? "";
 type Layouts = { vp: Viewport; hero: BlockLayout; s2: BlockLayout };
 
 const style = (s: CSSProperties) => s;
 
-/** Hero + seção 2: com "reduzir movimento" entram as versões estáticas, sem palco preso. */
+/** Hero + faixa de clientes + controle do fluxo: com "reduzir movimento" entram as versões estáticas, sem palco preso. */
 export function HeroStage() {
   const copy = useCopy();
   const reduced = useReducedMotion();
   return reduced ? (
     <>
       <HeroStatic copy={copy} />
+      <LogosStatic copy={copy} />
       <Section2Static copy={copy} />
     </>
   ) : (
@@ -57,56 +55,41 @@ export function HeroStage() {
 }
 
 function AnimatedHeroStage() {
-  // Começa a baixar já no HTML (em paralelo com o JavaScript), em vez de só depois da hidratação: sem isso a página espera
-  // o código chegar para então descobrir o manifest e, mais tarde, a fonte do título 3D.
+  // Começa a baixar já no HTML (em paralelo com o JavaScript), em vez de só depois da hidratação.
   preload("/frames/v1/manifest.json", { as: "fetch", crossOrigin: "anonymous" });
-  preload(FONT_URL, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
   const copy = useCopy();
-  const titleSizes = TITLE_SIZE_EM[useLang()]; // medidos como o 3D mede (ver title-sizes.ts): o texto nasce já no lugar certo
+  const titleSizes = TITLE_SIZE_EM[useLang()]; // medidos na fonte (ver title-sizes.ts): o texto nasce já no lugar certo
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<StageHandle | null>(null);
-  const titlesRef = useRef<{ hero: Title3D; s2: Title3D } | null>(null);
   const progressRef = useRef(0);
-  const hiddenRef = useRef(false);
   const activeRef = useRef(true);
-  const [sizes, setSizes] = useState<Sizes>(() => ({ hero: { ...titleSizes.hero }, s2: { ...titleSizes.s2 } }));
   const [vp, setVp] = useState<Viewport | null>(null);
   const [renderer, setRenderer] = useState<StageHandle["renderer"] | null>(null);
-  // Enquanto o título 3D não está pronto (ou se ele falhar), o título HTML aparece achatado: o texto nunca depende do 3D.
-  const [titlesReady, setTitlesReady] = useState(false);
-  // A linha de "pensamento" decorativa só anima enquanto o hero está visível (some do olho em p = 0,45): depois disso
-  // ela rodaria para sempre sem ninguém ver, gastando CPU e bateria.
+  // A linha de "pensamento" decorativa e a faixa de logos só animam enquanto estão visíveis: fora disso rodariam para
+  // sempre sem ninguém ver, gastando CPU e bateria.
   const [thoughtsOn, setThoughtsOn] = useState(true);
+  const [logosOn, setLogosOn] = useState(false);
+  // Cena ativa (hero, clientes, fluxo): o texto de cada uma entra inteiro por tempo quando ela fica ativa. Nasce no hero (HTML do servidor).
+  const [scene, setScene] = useState<HeroScene>("hero");
+  const sceneRef = useRef<HeroScene>("hero");
 
   const layouts: Layouts | null = useMemo(
-    () => (vp ? { vp, hero: heroLayout(vp, { widthEm: sizes.hero.width }), s2: s2Layout(vp, { widthEm: sizes.s2.width, heightEm: sizes.s2.height }) } : null),
-    [vp, sizes],
+    () => (vp ? { vp, hero: heroLayout(vp, { widthEm: titleSizes.hero.width }), s2: s2Layout(vp, { widthEm: titleSizes.s2.width, heightEm: titleSizes.s2.height }) } : null),
+    [vp, titleSizes],
   );
 
-  /** Aplica aos dois títulos 3D o estado do progresso atual (e respeita o gancho de teste que esconde o texto). */
-  const apply = useCallback((p: number) => {
-    const titles = titlesRef.current;
-    if (!titles) return;
-    const hero = heroTitleState(p);
-    const s2 = s2TitleState(p);
-    titles.hero.setState(hero);
-    titles.s2.setState(s2);
-    if (hiddenRef.current) titles.hero.object.visible = titles.s2.object.visible = false;
-    if (window.__dynamo) window.__dynamo.titles = { hero, s2 };
-    // Os véus pretos são desenhados no WebGL, entre o vídeo e os títulos (em HTML por cima escureceriam o texto).
-    stageRef.current?.setScrims({ base: 1, hero: heroScrim(p), s2: s2Scrim(p), breather: breather(p), leftTop: 0 });
+  const onProgress = useCallback((p: number) => {
+    progressRef.current = p;
+    stageRef.current?.setProgress(p);
+    setThoughtsOn(p < T.heroOut[1]);
+    setLogosOn(p > T.logosIn[0] - 0.04 && p < T.breather[1]); // a faixa fica na tela até o respiro final (seção 3 também)
+    const next = sceneAt(p, sceneRef.current);
+    if (next !== sceneRef.current) {
+      sceneRef.current = next;
+      setScene(next);
+    }
   }, []);
-
-  const onProgress = useCallback(
-    (p: number) => {
-      progressRef.current = p;
-      apply(p);
-      stageRef.current?.setProgress(p);
-      setThoughtsOn(p < 0.5);
-    },
-    [apply],
-  );
 
   /** Palco longe da tela: solta os frames decodificados (centenas de MB no desktop). */
   const onActiveChange = useCallback((active: boolean) => {
@@ -114,62 +97,38 @@ function AnimatedHeroStage() {
     stageRef.current?.setActive(active);
   }, []);
 
-  // Cria o palco WebGL e os dois títulos 3D (Three.js e a fonte só são baixados aqui).
+  // Cria o palco com o vídeo em frames (Three.js só é baixado aqui). Os títulos são texto HTML plano, por cima.
   useEffect(() => {
     const canvas = canvasRef.current!;
     let cancelled = false;
     let teardown = () => {};
     (async () => {
       let stage: StageHandle | null = null;
-      let titles: { hero: Title3D; s2: Title3D } | null = null;
       try {
         const manifest = (await (await fetch("/frames/v1/manifest.json")).json()) as FrameManifest;
         stage = await createStage(canvas, { manifest, tier: pickTier(window.innerWidth, window.innerHeight), initialProgress: progressRef.current });
-        if (stage.scene) {
-          try {
-            const { createTitle3D } = await import("@/lib/title3d/title3d");
-            const hero = await createTitle3D({ text: copy.hero.title, fontUrl: FONT_URL, color: 0xffffff, keywordIndex: wordIndexOf(copy.hero.title, copy.hero.keyword), keywordColor: 0xffb339 });
-            try {
-              const s2 = await createTitle3D({ text: copy.s2.title, fontUrl: FONT_URL, color: 0xffffff, keywordIndex: wordIndexOf(copy.s2.title, copy.s2.keyword), keywordColor: 0xffb339 });
-              titles = { hero, s2 };
-            } catch {
-              hero.dispose();
-            }
-          } catch {
-            titles = null; // sem fonte/3D: segue com o vídeo e o título HTML achatado
-          }
-        }
       } catch {
         // Sem palco (rede, WebGL): o poster e os textos HTML continuam na tela.
       }
       if (cancelled) {
         stage?.dispose();
-        titles?.hero.dispose();
-        titles?.s2.dispose();
         return;
       }
       if (!stage) return;
       stageRef.current = stage;
-      titlesRef.current = titles;
       if (!activeRef.current) stage.setActive(false);
-      if (titles) stage.scene!.add(titles.hero.object, titles.s2.object);
       const dyn = (window.__dynamo ??= { progress: {}, history: [] });
       const live = stage;
       dyn.settle = { ...dyn.settle, "hero-s2": () => live.settled() };
       const unregisterHide = registerHideText((hidden) => {
-        hiddenRef.current = hidden;
         rootRef.current?.setAttribute("data-text-hidden", String(hidden));
-        apply(progressRef.current);
         live.render();
       });
-      if (titles) setSizes({ hero: titles.hero.size, s2: titles.s2.size });
       setVp({ w: canvas.clientWidth, h: canvas.clientHeight });
       setRenderer(stage.renderer);
-      setTitlesReady(Boolean(titles));
+      stage.setProgress(progressRef.current);
       teardown = () => {
         unregisterHide();
-        titles?.hero.dispose();
-        titles?.s2.dispose();
         live.dispose();
       };
     })();
@@ -177,9 +136,8 @@ function AnimatedHeroStage() {
       cancelled = true;
       teardown();
       stageRef.current = null;
-      titlesRef.current = null;
     };
-  }, [apply, copy]);
+  }, []);
 
   // Acompanha o tamanho do palco para recalcular o layout.
   useEffect(() => {
@@ -189,38 +147,18 @@ function AnimatedHeroStage() {
     return () => observer.disconnect();
   }, []);
 
-  // Posiciona os títulos 3D a partir do mesmo layout que posiciona o HTML ao redor.
-  useEffect(() => {
-    const titles = titlesRef.current;
-    if (!layouts || !titles) return;
-    (["hero", "s2"] as const).forEach((key) => {
-      const place = blockPlacement(layouts[key], sizes[key].height, layouts.vp);
-      titles[key].object.scale.setScalar(place.scale);
-      titles[key].object.position.set(place.x, place.y, 0);
-    });
-    apply(progressRef.current);
-    stageRef.current?.setProgress(progressRef.current);
-  }, [layouts, sizes, apply]);
-
-  const flat = !titlesReady; // sem título 3D (ainda, ou nunca: sem WebGL, sem fonte) o HTML aparece achatado
-  const mirror = (l: BlockLayout, opacity: string, transform?: string): CSSProperties => ({
-    left: l.left,
-    bottom: l.bottom - l.fontPx * 0.2,
-    fontSize: l.fontPx,
-    opacity: flat ? opacity : undefined,
-    ...(flat ? { transform, transformOrigin: "left bottom" } : {}),
-  });
-  const mirrorClass = `absolute m-0 font-display leading-[0.9] font-black tracking-[-0.04em] whitespace-pre uppercase pointer-events-none select-none transition-colors duration-300 ${flat ? "text-white" : "text-transparent"}`;
+  const mirrorClass = "absolute m-0 font-display leading-[0.9] font-black tracking-[-0.04em] whitespace-pre text-white uppercase pointer-events-none select-none";
 
   const hero = layouts?.hero;
   const s2 = layouts?.s2;
-  const s2BlockPx = s2 ? sizes.s2.height * s2.fontPx : 0;
+  const s2BlockPx = s2 ? titleSizes.s2.height * s2.fontPx : 0;
 
   return (
-    <StageShell id="hero-s2" pinVh={450} onProgress={onProgress} onActiveChange={onActiveChange}>
+    <StageShell id="hero-s2" pinVh={HERO_PIN_VH} onProgress={onProgress} onActiveChange={onActiveChange}>
       <div
         ref={rootRef}
         data-renderer={renderer ?? "loading"}
+        data-scene={scene}
         className="hero-vars relative h-full w-full bg-void"
         style={({ "--hero-width-em": titleSizes.hero.width, ...(hero ? { "--hero-fs": `${hero.fontPx}px`, "--hero-left": `${hero.left}px`, "--hero-bottom": `${hero.bottom}px` } : {}) }) as CSSProperties}
       >
@@ -232,76 +170,81 @@ function AnimatedHeroStage() {
         </picture>
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
 
-        {/* Com o texto em HTML achatado os véus pretos (só preto, regra do DS) vão em HTML por cima do canvas; com o 3D pronto, quem desenha os véus é o WebGL. */}
-        {flat && (
-          <>
+        {/* Véus pretos (só preto, regra do DS) por cima do vídeo e embaixo do texto. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={style({ background: "radial-gradient(ellipse at 60% 40%, rgba(10,10,10,0) 35%, rgba(10,10,10,0.88) 100%), linear-gradient(180deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0) 40%, rgba(10,10,10,0.88) 100%)" })} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={style({ opacity: HERO_OPACITY, background: "radial-gradient(ellipse 75% 62% at 12% 100%, rgba(10,10,10,0.82), rgba(10,10,10,0) 70%)" })} />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={style({ opacity: `clamp(0, calc((${P} - 0.4) / 0.15), 1)`, background: "radial-gradient(ellipse 67% 58% at 81% 30%, rgba(10,10,10,0.84) 0%, rgba(10,10,10,0.84) 20%, rgba(10,10,10,0) 90%)" })} />
+        <div aria-hidden="true" data-scrim="logos" className="pointer-events-none absolute inset-0 bg-void" style={style({ opacity: `calc(${LOGOS_VEIL} * 0.6)` })} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={style({ opacity: ramp(T.s2Title[0] - 0.04, T.s2Title[0] + 0.08), background: "radial-gradient(ellipse 67% 58% at 81% 30%, rgba(10,10,10,0.84) 0%, rgba(10,10,10,0.84) 20%, rgba(10,10,10,0) 90%)" })} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-void" style={style({ opacity: `calc(${BREATHER} * 0.92)` })} />
 
-          </>
-        )}
-
-        {/* Hero: bloco no canto inferior esquerdo */}
-        {/* O título real fica SEMPRE sr-only (leitores de tela e SEO, nunca se move). A cópia visual (aria-hidden) só passa a
-            existir quando o layout está pronto: inserida, não deslocada (mover uma caixa já pintada seria layout shift). */}
+        {/* Hero: bloco no canto inferior esquerdo. O título real fica SEMPRE sr-only (leitores de tela e SEO, nunca se move);
+            a cópia visual (aria-hidden) é a que anima letra a letra quando a abertura termina. */}
         <h1 className="sr-only">{copy.hero.title}</h1>
         <div
           aria-hidden="true"
           data-title="hero"
-          className={mirrorClass}
+          data-scene-item="hero"
+          className={`${mirrorClass} scene-item`}
           style={style({
             left: "var(--hero-left)",
-            bottom: "calc(var(--hero-bottom) - 0.2 * var(--hero-fs))",
+            bottom: "calc(var(--hero-bottom) - 0.177 * var(--hero-fs))", // era 0,2: a base da última linha (agora maior) fica 0,023 em mais alta na caixa
             fontSize: "var(--hero-fs)",
-            ...(flat ? { opacity: HERO_OPACITY, transform: HERO_FOLD_3D, transformOrigin: "left bottom" } : {}),
-          })}
+            "--n": 1,
+          } as CSSProperties)}
         >
-          {copy.hero.title}
+          <KineticTitle text={copy.hero.title} keyword={copy.hero.keyword} className="k-hero" lastLineScale={HERO_LAST_LINE_SCALE} />
         </div>
         <div
           data-copy="hero"
-          className="absolute flex flex-col gap-[10px]"
-          style={style({ left: "var(--hero-left)", bottom: `calc(var(--hero-bottom) + ${titleSizes.hero.height} * var(--hero-fs) + ${GAP}px)`, opacity: HERO_OPACITY })}
+          data-scene-item="hero"
+          className="scene-item absolute flex flex-col gap-[10px]"
+          style={style({ left: "var(--hero-left)", bottom: `calc(var(--hero-bottom) + ${titleSizes.hero.height} * var(--hero-fs) + ${GAP}px)`, "--n": 0 } as CSSProperties)}
         >
           <ThoughtLineLazy phrases={copy.hero.thoughts} active={thoughtsOn} fontSize={Math.min(17, Math.max(13, (hero?.fontPx ?? 60) * 0.22))} />
-          <p className="eyebrow m-0 font-display font-bold text-amber uppercase">
-            {copy.hero.eyebrow}
-          </p>
-          <p className="m-0 font-display font-light text-gray-300 italic" style={style({ fontSize: "calc(0.32 * var(--hero-fs))", lineHeight: 1 })}>
-            {copy.hero.support}
-          </p>
+          <p className="eyebrow m-0 font-display font-bold text-amber uppercase">{copy.hero.eyebrow}</p>
         </div>
-        <DecoText lines={copy.hero.deco} style={style({ left: "var(--hero-left)", top: 104, opacity: HERO_OPACITY })} />
+        <DecoText lines={copy.hero.deco} sceneItem="hero" style={style({ left: "var(--hero-left)", top: 104, "--n": 2 } as CSSProperties)} />
         <p
           data-copy="cue"
-          className="absolute m-0 flex items-center gap-3 font-display text-[clamp(10px,1.1vw,14px)] font-medium tracking-[0.22em] text-gray-300 uppercase"
-          style={style({ left: "var(--hero-left)", bottom: "max(20px, calc(var(--hero-bottom) * 0.4))", opacity: CUE_OPACITY })}
+          data-scene-item="hero"
+          className="scene-item absolute m-0 flex items-center gap-3 font-display text-[clamp(10px,1.1vw,14px)] font-medium tracking-[0.22em] text-gray-300 uppercase"
+          style={style({ left: "var(--hero-left)", bottom: "max(20px, calc(var(--hero-bottom) * 0.4))", "--n": 3 } as CSSProperties)}
         >
           <span className="inline-block size-[6px] rounded-full bg-teal" />
           {copy.hero.cue}
         </p>
 
-        {/* Seção 2: bloco à direita, oposto ao assunto (o caderno) */}
+        {/* Seção 2: faixa "Quem já atendemos", no rodapé da tela. Chega depois do hero e fica embaixo da seção 3. */}
+        <section
+          data-logos
+          data-scene-item="clients flow"
+          aria-label={copy.logos.label}
+          className="scene-item absolute inset-x-0 bottom-0 border-t border-white/10 pt-[clamp(18px,3svh,32px)] pb-[clamp(24px,5svh,48px)]"
+        >
+          {/* O fade do respiro final (a faixa some antes de o chat chegar por cima) continua pela rolagem, num elemento interno. */}
+          <div style={style({ opacity: `calc(1 - ${BREATHER})` })}>
+            <p className="eyebrow m-0 mb-[clamp(16px,3svh,28px)] px-[var(--hero-left)] font-display font-bold text-amber uppercase">{copy.logos.label}</p>
+            <LogosMarquee listLabel={copy.logos.listLabel} running={logosOn} />
+          </div>
+        </section>
+
+        {/* Seção 3: controle do fluxo (título à direita, longe do assunto do vídeo; o fluxo vem logo abaixo dele). */}
         <h2 className="sr-only">{copy.s2.title}</h2>
         {s2 && (
-          <div aria-hidden="true" data-title="s2" className={mirrorClass} style={mirror(s2, S2_EYEBROW_OPACITY, S2_RISE_3D)}>
-            {copy.s2.title}
+          <div aria-hidden="true" data-title="s2" data-scene-item="flow" className={`${mirrorClass} scene-item`} style={style({ left: s2.left, bottom: s2.bottom - s2.fontPx * 0.2, fontSize: s2.fontPx, "--n": 1 } as CSSProperties)}>
+            <KineticTitle text={copy.s2.title} keyword={copy.s2.keyword} className="k-scene" />
           </div>
         )}
         {s2 && (
           <>
-            <p data-copy="s2" className="eyebrow absolute m-0 font-display font-bold text-amber uppercase" style={style({ left: s2.left, bottom: s2.bottom + s2BlockPx + GAP, opacity: S2_EYEBROW_OPACITY })}>
+            <p data-copy="s2" data-scene-item="flow" className="scene-item eyebrow absolute m-0 font-display font-bold text-amber uppercase" style={style({ left: s2.left, bottom: s2.bottom + s2BlockPx + GAP, maxWidth: layouts!.vp.w - s2.left - layouts!.hero.left, "--n": 0 } as CSSProperties)}>
               {copy.s2.eyebrow}
             </p>
-            <ServicesList
-              label={copy.s2.servicesLabel}
-              services={copy.s2.services}
+            <FlowDiagram
+              flow={copy.s2.flow}
               fontSize={Math.min(26, Math.max(15, s2.fontPx * 0.3))}
-              style={style({ left: s2.left, top: layouts!.vp.h - s2.bottom + GAP, width: sizes.s2.width * s2.fontPx, opacity: S2_BODY_OPACITY })}
+              style={style({ left: s2.left, top: layouts!.vp.h - s2.bottom + GAP, width: titleSizes.s2.width * s2.fontPx })}
             />
-            <DecoText lines={copy.s2.deco} style={style({ left: layouts!.s2.left - sizes.s2.width * s2.fontPx * 0.55, top: 104, opacity: S2_EYEBROW_OPACITY })} />
           </>
         )}
       </div>

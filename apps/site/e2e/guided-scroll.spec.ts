@@ -15,16 +15,26 @@ async function settleAt(page: Page, id: Id, target: number) {
   await page.waitForFunction(([i, t]) => Math.abs((window.__dynamo?.progress[i as Id] ?? -1) - (t as number)) < 0.03, [id, target] as const, { timeout: 10_000 });
 }
 
-test("each wheel click goes to the next stop: section 2, chat (opening, then full conversation), closing video, and back", async ({ page }) => {
+test("each wheel click goes to the next section: clients strip, flow, chat opening, closing video, and back (the chat itself scrolls freely)", async ({ page }) => {
   await open(page);
   await lenisOn(page);
   await page.mouse.wheel(0, 100);
-  await settleAt(page, "hero-s2", 0.72); // seção 2 inteira, com um só clique
+  await settleAt(page, "hero-s2", 0.52); // faixa de clientes (seção 2), com um só clique
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, 100);
+  await settleAt(page, "hero-s2", 0.84); // controle do fluxo (seção 3) inteiro
   await page.waitForTimeout(400);
   await page.mouse.wheel(0, 100);
   await settleAt(page, "chat", 0.16); // abertura do chat: celular no lugar, conversa por começar
   await page.waitForTimeout(400);
+  // Dentro do chat a rolagem é livre: um clique anda cerca de um clique (não pula para a conversa completa).
   await page.mouse.wheel(0, 100);
+  await page.waitForTimeout(600);
+  expect(await progress(page, "chat")).toBeLessThan(0.3);
+  await page.evaluate(() => {
+    const w = document.querySelector<HTMLElement>('[data-stage="chat"]')!;
+    window.scrollTo(0, w.getBoundingClientRect().top + window.scrollY + (w.offsetHeight - window.innerHeight) * 0.9);
+  });
   await settleAt(page, "chat", 0.9); // conversa completa
   await page.waitForTimeout(400);
   await page.mouse.wheel(0, 100);
@@ -33,20 +43,26 @@ test("each wheel click goes to the next stop: section 2, chat (opening, then ful
   await page.mouse.wheel(0, -100);
   await settleAt(page, "chat", 0.9);
   await page.waitForTimeout(400);
-  await page.mouse.wheel(0, -100);
+  await page.evaluate(() => {
+    const w = document.querySelector<HTMLElement>('[data-stage="chat"]')!;
+    window.scrollTo(0, w.getBoundingClientRect().top + window.scrollY + (w.offsetHeight - window.innerHeight) * 0.16);
+  });
   await settleAt(page, "chat", 0.16);
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, -100);
+  await settleAt(page, "hero-s2", 0.84);
 });
 
-test("two quick clicks are one gesture: they go to section 2, not past it", async ({ page }) => {
+test("two quick clicks are one gesture: they go to the clients strip, not past it", async ({ page }) => {
   await open(page);
   await lenisOn(page);
   await page.mouse.wheel(0, 100);
   await page.waitForTimeout(150);
   await page.mouse.wheel(0, 100);
-  await settleAt(page, "hero-s2", 0.72);
+  await settleAt(page, "hero-s2", 0.52);
   await page.waitForTimeout(500);
   expect(await progress(page, "chat")).toBeLessThan(0.05);
-  expect(await progress(page, "hero-s2")).toBeLessThan(0.76);
+  expect(await progress(page, "hero-s2")).toBeLessThan(0.56);
 });
 
 test("a click up at the top of the page does nothing, and a click down from the footer does not trap the scroll", async ({ page }) => {

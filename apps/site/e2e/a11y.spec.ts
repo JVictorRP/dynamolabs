@@ -23,7 +23,7 @@ test("axe finds no serious or critical violations in the hero, the chat, the clo
   await open(page);
   const spots: Array<[string, () => Promise<void>]> = [
     ["hero", () => goTo(page, "hero-s2", 0.05)],
-    ["section 2", () => goTo(page, "hero-s2", 0.7)],
+    ["section 2", () => goTo(page, "hero-s2", 0.84)],
     ["chat", () => goTo(page, "chat", 0.5)],
     ["closing stage", () => goTo(page, "video2", 0.92)],
     ["footer", () => page.locator("footer").scrollIntoViewIfNeeded()],

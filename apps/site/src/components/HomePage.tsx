@@ -4,10 +4,11 @@ import type { Lang } from "@/lib/i18n/config";
 import { ChatSection } from "./ChatSection";
 import { Footer } from "./Footer";
 import { HeroStage } from "./HeroStage";
+import { IntroOverlay } from "./IntroOverlay";
 import { LocaleProvider } from "./LocaleProvider";
 import { SiteHeader } from "./SiteHeader";
 import { StageAnchors } from "./StageAnchors";
-import { ChatStatic, HeroStatic, Section2Static, Video2Static } from "./StaticSections";
+import { ChatStatic, HeroStatic, LogosStatic, Section2Static, Video2Static } from "./StaticSections";
 import { Video2Stage } from "./Video2Stage";
 
 /** Página inicial de um idioma. Servidor: calcula os idiomas no ar e entrega a todos os componentes de cliente. */
@@ -22,6 +23,7 @@ export function HomePage({ lang }: { lang: Lang }) {
       >
         {copy.skip}
       </a>
+      <IntroOverlay />
       <SiteHeader />
       <StageAnchors />
       <main id="top">
@@ -31,6 +33,7 @@ export function HomePage({ lang }: { lang: Lang }) {
         {/* Sem JavaScript: seções estáticas no lugar dos palcos (que o CSS esconde em `scripting: none`). */}
         <noscript>
           <HeroStatic copy={copy} />
+          <LogosStatic copy={copy} />
           <Section2Static copy={copy} />
           <ChatStatic copy={copy} />
           <Video2Static copy={copy} />

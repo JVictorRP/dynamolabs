@@ -2,12 +2,13 @@ import { stageAnchorY, type StageBox } from "./anchors";
 import type { StageId } from "./register-stage";
 
 /**
- * Progresso de cada palco em que a rolagem guiada para (0–1). O hero para duas vezes: no começo e com a seção 2 inteira
- * (o título entra até 0,60 e o texto até 0,63; o respiro final começa em 0,92). O chat para duas vezes: na abertura
+ * Progresso de cada palco em que a rolagem guiada para (0–1). O hero para uma vez por cena (`HERO_SCENES`): no começo, no
+ * meio da cena de clientes e no meio da cena do fluxo (a coreografia de cada cena leva ~0,9 s e a parada guiada leva 1,2 s,
+ * então ela já chega completa). O chat para duas vezes: na abertura
  * (o texto termina de entrar em 0,10 e a primeira mensagem só chega perto de 0,29) e com a conversa completa (ela termina
- * em 0,92 do palco). O vídeo final para com o botão de contato visível (`CTA_PROGRESS`, 0,92).
+ * em 0,92 do palco); entre as duas a rolagem é livre. O vídeo final para com o botão de contato visível (`CTA_PROGRESS`, 0,92).
  */
-export const WAYPOINT_PROGRESS = { "hero-s2": [0, 0.72], chat: [0.16, 0.9], video2: [0.92] } as const;
+export const WAYPOINT_PROGRESS = { "hero-s2": [0, 0.52, 0.84], chat: [0.16, 0.9], video2: [0.92] } as const;
 
 const MERGE_PX = 2;
 const DEFAULT_TOLERANCE_PX = 12;
@@ -31,4 +32,18 @@ export function buildWaypoints(boxes: Record<StageId, StageBox>, { footerTop, ma
 export function nextWaypoint(points: number[], y: number, direction: 1 | -1, tolerance = DEFAULT_TOLERANCE_PX): number | null {
   if (direction === 1) return points.find((p) => p > y + tolerance) ?? null;
   return [...points].reverse().find((p) => p < y - tolerance) ?? null;
+}
+
+/**
+ * Trecho do chat em que a rolagem é livre (a conversa anda com a rolagem, então ali cada pessoa lê no seu ritmo): entre a
+ * abertura e a conversa completa. Nas duas pontas a roda ainda leva para a seção vizinha, no sentido de fora.
+ */
+export function chatFreeRange(box: StageBox): [number, number] {
+  return [stageAnchorY(box, WAYPOINT_PROGRESS.chat[0]), stageAnchorY(box, WAYPOINT_PROGRESS.chat[1])];
+}
+
+/** `true` se um gesto na direção `direction`, estando em `y`, é rolagem livre (dentro do trecho do chat, e não saindo por uma ponta). */
+export function isFreeScroll(range: [number, number], y: number, direction: 1 | -1, tolerance = DEFAULT_TOLERANCE_PX): boolean {
+  const [start, end] = range;
+  return direction === 1 ? y >= start - tolerance && y < end - tolerance : y > start + tolerance && y <= end + tolerance;
 }

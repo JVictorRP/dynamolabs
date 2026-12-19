@@ -70,8 +70,7 @@ test("there is never an empty screen between section 2 and the chat: every scrol
       const text = document.querySelector<HTMLElement>("#chatbot h2")!.getBoundingClientRect();
       const phoneOn = Math.min(phone.top, text.top) < window.innerHeight - 24;
       const s2 = [...document.querySelectorAll<HTMLElement>('[data-copy="s2"]')].some((e) => Number(getComputedStyle(e).opacity) > 0.4);
-      const titles = window.__dynamo?.titles?.s2.opacity ?? 0;
-      return phoneOn || s2 || titles > 0.4;
+      return phoneOn || s2;
     });
     if (!shown) empty.push(Math.round(y));
   }

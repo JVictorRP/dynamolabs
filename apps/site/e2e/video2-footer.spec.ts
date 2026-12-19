@@ -15,7 +15,7 @@ async function goTo(page: Page, p: number) {
   }, p);
   await page.waitForFunction((target) => Math.abs((window.__dynamo?.progress["video2"] ?? -1) - target) < 0.005, p);
   await page.evaluate(() => window.__dynamo!.settle!.video2());
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(1500);
 }
 
 const inViewport = async (page: Page, selector: string) => {
@@ -24,10 +24,12 @@ const inViewport = async (page: Page, selector: string) => {
   return box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1;
 };
 
-test("closing stage: the CTA appears at the end, in the viewport, set in Syncopate", async ({ page }) => {
+test("closing stage: all the text (eyebrow, title, support, CTA) enters together as one scene; the CTA is in the viewport, set in Syncopate", async ({ page }) => {
   await open(page);
+  await goTo(page, 0.01);
+  for (const o of await page.locator('[data-stage="video2"] [data-scene-item]').evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)))) expect(o).toBe(0);
   await goTo(page, 0.5);
-  expect(Number(await page.locator("[data-cta]").evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
+  for (const o of await page.locator('[data-stage="video2"] [data-scene-item]').evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)))) expect(o).toBe(1);
   await goTo(page, 0.92);
   expect(Number(await page.locator("[data-cta]").evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
   expect(await inViewport(page, "[data-cta]")).toBe(true);
@@ -36,14 +38,13 @@ test("closing stage: the CTA appears at the end, in the viewport, set in Syncopa
   await expect(page.locator("header")).toHaveAttribute("data-logo", "claro");
 });
 
-test("the title sits on the left and the support text appears with the notification", async ({ page }) => {
+test("the title sits on the left, with the support text already on screen", async ({ page }) => {
   await open(page);
   await goTo(page, 0.4);
   const vp = page.viewportSize()!;
   const h2 = (await page.locator('[data-stage="video2"] [data-title="video2"]').boundingBox())!;
   expect(h2.x + h2.width / 2).toBeLessThan(vp.width * 0.6);
   expect(h2.y + h2.height).toBeLessThan(vp.height * 0.6);
-  await goTo(page, 0.75);
   const support = page.locator('[data-stage="video2"] [data-copy="video2"]').nth(1);
   expect(Number(await support.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
 });
