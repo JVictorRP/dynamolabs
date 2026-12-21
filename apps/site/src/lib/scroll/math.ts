@@ -23,6 +23,11 @@ export function progressToFrame(p: number, frameCount: number): { index: number;
   return { index, next: Math.min(index + 1, last), mix: index === last ? 0 : pos - index };
 }
 
+/** Progresso do vídeo para um progresso de rolagem: com `speed` 2 o vídeo termina na metade da rolagem e segura o último frame. */
+export function videoProgress(p: number, speed: number): number {
+  return clamp01(p * speed);
+}
+
 /** Suavização exponencial independente da taxa de quadros. */
 export function damp(current: number, target: number, lambda: number, dt: number): number {
   return current + (target - current) * (1 - Math.exp(-lambda * dt));

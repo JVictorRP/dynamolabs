@@ -241,3 +241,58 @@ describe("FrameStore.dispose", () => {
     expect(store.nearest(50)).toBeNull();
   });
 });
+
+describe("FrameStore.fallback + hold (the video must not jump back while scrolling forward)", () => {
+  const poster = () => ({ url: "poster", width: 1, height: 1, close: vi.fn() }) as unknown as FakeBitmap;
+
+  it("keeps the last shown frame decoded when the window leaves it, so a fast jump does not fall back to the poster", async () => {
+    const { store } = setup({ windowSize: 1 });
+    store.setPoster(0, poster());
+    store.request(20);
+    await store.idle();
+    store.hold(20);
+    store.request(85, 1); // pulo: o 85 ainda não chegou
+    expect(store.get(20)).not.toBeNull();
+    expect(store.fallback(85, 1)?.index).toBe(20); // e não o pôster (frame 0)
+  });
+
+  it("closes the held frame once a newer frame is held", async () => {
+    const { store } = setup({ windowSize: 1 });
+    store.request(20);
+    await store.idle();
+    const old = store.get(20) as FakeBitmap;
+    store.hold(20);
+    store.request(85, 1);
+    await store.idle();
+    store.hold(85);
+    store.request(85, 1);
+    expect(old.close).toHaveBeenCalledTimes(1);
+    expect(store.get(20)).toBeNull();
+  });
+
+  it("when the exact frame is missing, uses the closest one on the side the scroll came from", async () => {
+    const { store } = setup({ windowSize: 20, stride: 2 });
+    store.request(60); // só índices pares: 50..70
+    await store.idle();
+    expect(store.fallback(61, 1)?.index).toBe(60); // rolando para frente: o de trás
+    expect(store.fallback(61, -1)?.index).toBe(62); // rolando para trás: o da frente
+    expect(store.fallback(61, 0)?.index).toBe(60); // parado: o mais próximo (empate: o mais antigo)
+  });
+
+  it("uses the closest frame overall when nothing is on that side", async () => {
+    const { store } = setup({ windowSize: 1 });
+    store.request(60);
+    await store.idle();
+    expect(store.fallback(50, 1)?.index).toBe(60);
+  });
+
+  it("release() lets go of the held frame too", async () => {
+    const { store } = setup({ windowSize: 1 });
+    store.request(20);
+    await store.idle();
+    const frame = store.get(20) as FakeBitmap;
+    store.hold(20);
+    store.release();
+    expect(frame.close).toHaveBeenCalledTimes(1);
+  });
+});

@@ -34,6 +34,8 @@ export class FrameStore {
   private queue: number[] = [];
   private active = 0;
   private poster: { index: number; bitmap: ImageBitmap } | null = null;
+  /** Último frame mostrado: fica decodificado mesmo fora da janela, até outro tomar o lugar. */
+  private heldIndex: number | null = null;
   private waiters: Array<() => void> = [];
   private disposed = false;
 
@@ -62,7 +64,7 @@ export class FrameStore {
     if (this.disposed) return;
     this.wanted = new Set([...this.windowIndices(centerIndex, direction), ...this.pinned]);
     for (const [index, bitmap] of this.bitmaps) {
-      if (!this.wanted.has(index)) {
+      if (!this.wanted.has(index) && index !== this.heldIndex) {
         bitmap.close();
         this.bitmaps.delete(index);
       }
@@ -86,6 +88,7 @@ export class FrameStore {
    * tela. Os bytes já baixados ficam: ao voltar, `request` só decodifica de novo. O que ainda está chegando é descartado.
    */
   release(): void {
+    this.heldIndex = null;
     this.wanted = new Set(this.pinned);
     this.queue = [];
     for (const [index, bitmap] of this.bitmaps) {
@@ -113,6 +116,32 @@ export class FrameStore {
     for (const [i, bitmap] of this.bitmaps) consider(i, bitmap);
     if (this.poster) consider(this.poster.index, this.poster.bitmap);
     return best;
+  }
+
+  /**
+   * Marca o frame que está na tela. Num pulo de rolagem a janela sai de cima dele antes de o destino chegar; sem isto o
+   * palco cairia no pôster (o primeiro frame) e o vídeo voltaria ao começo antes de ir para a frente.
+   */
+  hold(index: number): void {
+    this.heldIndex = index;
+  }
+
+  /**
+   * Frame para mostrar quando o exato de `index` ainda não chegou. Com a rolagem em andamento escolhe o mais próximo do
+   * lado de onde ela veio (para frente: o maior índice que não passa de `index`; para trás: o menor que não fica aquém),
+   * assim o vídeo nunca anda ao contrário. Parado, ou sem nada desse lado, vale o mais próximo de qualquer lado.
+   */
+  fallback(index: number, direction: -1 | 0 | 1): { index: number; bitmap: ImageBitmap } | null {
+    if (direction === 0) return this.nearest(index);
+    let best: { index: number; bitmap: ImageBitmap } | null = null;
+    const consider = (i: number, bitmap: ImageBitmap) => {
+      const onSide = direction === 1 ? i <= index : i >= index;
+      if (!onSide) return;
+      if (!best || Math.abs(i - index) < Math.abs(best.index - index)) best = { index: i, bitmap };
+    };
+    for (const [i, bitmap] of this.bitmaps) consider(i, bitmap);
+    if (this.poster) consider(this.poster.index, this.poster.bitmap);
+    return best ?? this.nearest(index);
   }
 
   /** Resolve quando não há nada baixando nem na fila. */

@@ -24,6 +24,8 @@ export interface StageOptions {
   stride?: 1 | 2;
   /** Progresso inicial: o primeiro frame carregado é o dessa posição, não o frame 0. */
   initialProgress?: number;
+  /** Velocidade do vídeo por conjunto de frames (padrão 1): 2 = o vídeo termina na metade da rolagem do palco. */
+  videoSpeed?: Partial<Record<Tier, number>>;
 }
 
 export interface StageHandle {

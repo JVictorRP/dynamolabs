@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp01, damp, easeInOutCubic, interpolateFocus, progressToFrame, segment } from "../src/lib/scroll/math";
+import { clamp01, damp, easeInOutCubic, interpolateFocus, progressToFrame, segment, videoProgress } from "../src/lib/scroll/math";
 import { coverRect } from "../src/lib/scroll/crop";
 
 describe("segment", () => {
@@ -82,5 +82,16 @@ describe("coverRect", () => {
     expect(coverRect(src, dst, { x: 0, y: 0.5 }).sx).toBe(0);
     const right = coverRect(src, dst, { x: 1, y: 0.5 });
     expect(right.sx).toBeCloseTo(1920 - 499.05, 1);
+  });
+});
+
+describe("videoProgress (faster video on phones)", () => {
+  it("is the same progress at speed 1", () => {
+    expect(videoProgress(0.3, 1)).toBe(0.3);
+  });
+  it("finishes the video earlier at speed 2 and holds the last frame", () => {
+    expect(videoProgress(0.25, 2)).toBe(0.5);
+    expect(videoProgress(0.5, 2)).toBe(1);
+    expect(videoProgress(0.9, 2)).toBe(1);
   });
 });

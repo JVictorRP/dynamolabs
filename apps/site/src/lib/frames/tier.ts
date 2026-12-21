@@ -12,3 +12,13 @@ export function pickTier(width: number, height: number, tiers?: FrameManifest["t
   const mobileIsPortrait = tiers !== undefined && tiers.mobile.height > tiers.mobile.width;
   return mobileIsPortrait && width >= height ? "desktop" : "mobile";
 }
+
+/**
+ * Conjunto de frames de fato usado: o do tamanho de tela (`picked`) ou o que o modo leve força (`forced`, `null` = nada
+ * forçado). O modo leve pede os frames mobile, mas um vídeo mobile VERTICAL não pode ir parar numa tela de desktop.
+ */
+export function resolveTier(picked: Tier, forced: Tier | null, tiers: FrameManifest["tiers"]): Tier {
+  if (!forced) return picked;
+  const mobileIsPortrait = tiers.mobile.height > tiers.mobile.width;
+  return forced === "mobile" && picked === "desktop" && mobileIsPortrait ? "desktop" : forced;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickTier } from "../src/lib/frames/tier";
+import { pickTier, resolveTier } from "../src/lib/frames/tier";
 import type { FrameManifest } from "../src/lib/frames/manifest";
 
 describe("pickTier (item: a phone in landscape was served the 1920px frames)", () => {
@@ -53,5 +53,24 @@ describe("hero poster follows the same rule as the frames", () => {
     const src = readFileSync(new URL("../src/components/HeroStage.tsx", import.meta.url), "utf8");
     expect(src).toContain('media="(max-width: 768px) and (orientation: portrait)"');
     expect(src).not.toContain('media="(max-width: 768px)"');
+  });
+});
+
+describe("resolveTier (the lite perf mode forces the mobile frames)", () => {
+  const vertical: FrameManifest["tiers"] = { desktop: { width: 1920, height: 1072 }, mobile: { width: 720, height: 1280 } };
+  const landscape: FrameManifest["tiers"] = { desktop: { width: 1920, height: 1080 }, mobile: { width: 960, height: 540 } };
+
+  it("does not swap a desktop for the vertical video when the device slows down", () => {
+    expect(resolveTier("desktop", "mobile", vertical)).toBe("desktop");
+  });
+
+  it("still lightens a landscape mobile video (v2) and a phone", () => {
+    expect(resolveTier("desktop", "mobile", landscape)).toBe("mobile");
+    expect(resolveTier("mobile", "mobile", vertical)).toBe("mobile");
+  });
+
+  it("keeps the picked tier when nothing is forced", () => {
+    expect(resolveTier("desktop", null, vertical)).toBe("desktop");
+    expect(resolveTier("mobile", null, vertical)).toBe("mobile");
   });
 });

@@ -31,3 +31,9 @@ export const HERO_TIMELINE = {
 
 /** Progresso do palco `hero-s2` em que a rolagem guiada para na cena do fluxo (com a faixa de clientes já dentro). Os links Serviços e Clientes do menu caem aqui. */
 export const HERO_FLOW_STOP = 0.84;
+
+/**
+ * Velocidade do vídeo do hero por conjunto de frames. No celular o vídeo vertical passa na metade da rolagem do desktop:
+ * termina em 0,5 do palco (a cena do fluxo já está na tela) e segura o último frame até o fim.
+ */
+export const HERO_VIDEO_SPEED = { mobile: 2 } as const;

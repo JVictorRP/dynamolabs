@@ -1,9 +1,10 @@
 import { frameLoop } from "../choreo/frame-loop";
 import { FrameStore } from "../frames/frame-store";
 import type { Tier } from "../frames/manifest";
+import { resolveTier } from "../frames/tier";
 import { QUALITY } from "../perf/level";
 import { getPerfLevel, subscribePerf } from "../perf/perf";
-import { progressToFrame } from "../scroll/math";
+import { progressToFrame, videoProgress } from "../scroll/math";
 import { createCanvas2dStage } from "./canvas2d-stage";
 import { planDraw } from "./plan-draw";
 import type { DrawPlan, StageHandle, StageOptions, StageRenderer } from "./types";
@@ -27,13 +28,14 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
   const { manifest } = opts;
   // Qualidade: no modo leve, frames pequenos, janela menor, menos pixels e sem antialias (ver src/lib/perf/level.ts).
   let level = getPerfLevel();
-  let tier: Tier = QUALITY[level].tier ?? opts.tier;
+  let tier: Tier = resolveTier(opts.tier, QUALITY[level].tier, manifest.tiers);
   let progress = opts.initialProgress ?? 0;
   let last: DrawPlan | null = null;
   let disposed = false;
   let firstFrameMarked = false;
   let isActive = true;
-  let lastIndex = progressToFrame(progress, manifest.frames).index;
+  const videoAt = () => videoProgress(progress, opts.videoSpeed?.[tier] ?? 1);
+  let lastIndex = progressToFrame(videoAt(), manifest.frames).index;
   let direction: -1 | 0 | 1 = 0;
 
   const makeStore = () => new FrameStore(manifest, tier, { stride: opts.stride, windowSize: QUALITY[level].windowSize, onDecoded: () => schedule() });
@@ -66,7 +68,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
     if (disposed || !ready || !isActive) return;
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
-    const plan = planDraw(manifest, tier, progress, { w, h });
+    const plan = planDraw(manifest, tier, videoAt(), { w, h });
     last = plan;
     if (plan.index !== lastIndex) {
       direction = plan.index > lastIndex ? 1 : -1;
@@ -77,12 +79,15 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
     if (a) {
       const b = store.get(plan.next);
       active.renderer.draw(a, b ?? a, b ? plan.mix : 0, plan.crop);
+      store.hold(plan.index);
       markFirstFrame();
       return;
     }
-    const near = store.nearest(plan.index);
+    // O frame exato ainda não chegou (pulo de rolagem): mostra o mais próximo do lado de onde a rolagem veio, nunca um que faça o vídeo voltar.
+    const near = store.fallback(plan.index, direction);
     if (near) {
       active.renderer.draw(near.bitmap, near.bitmap, 0, plan.crop);
+      store.hold(near.index);
       markFirstFrame();
     }
   }
@@ -110,7 +115,8 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
   const stopPerf = subscribePerf((next) => {
     if (disposed || next === level) return;
     level = next;
-    const wanted = QUALITY[level].tier;
+    const forced = QUALITY[level].tier;
+    const wanted = forced ? resolveTier(opts.tier, forced, manifest.tiers) : null;
     if (wanted && wanted !== tier) {
       tier = wanted;
       store.dispose();

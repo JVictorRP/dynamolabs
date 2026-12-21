@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { preload } from "react-dom";
 import { HERO_LAST_LINE_SCALE, TITLE_SIZE_EM } from "@/content/title-sizes";
 import { registerHideText } from "@/lib/choreo/debug-hooks";
-import { HERO_PIN_VH, HERO_TIMELINE as T, type HeroScene } from "@/lib/choreo/hero-timeline";
+import { HERO_PIN_VH, HERO_TIMELINE as T, HERO_VIDEO_SPEED, type HeroScene } from "@/lib/choreo/hero-timeline";
 import { sceneAt } from "@/lib/choreo/scenes";
 import type { FrameManifest } from "@/lib/frames/manifest";
 import { heroLayout, s2Layout, type BlockLayout, type Viewport } from "@/lib/stage/layout";
@@ -106,7 +106,7 @@ function AnimatedHeroStage() {
       let stage: StageHandle | null = null;
       try {
         const manifest = (await (await fetch("/frames/v1/manifest.json")).json()) as FrameManifest;
-        stage = await createStage(canvas, { manifest, tier: pickTier(window.innerWidth, window.innerHeight, manifest.tiers), initialProgress: progressRef.current });
+        stage = await createStage(canvas, { manifest, tier: pickTier(window.innerWidth, window.innerHeight, manifest.tiers), initialProgress: progressRef.current, videoSpeed: HERO_VIDEO_SPEED });
       } catch {
         // Sem palco (rede, WebGL): o poster e os textos HTML continuam na tela.
       }
