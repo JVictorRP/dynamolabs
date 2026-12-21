@@ -106,7 +106,7 @@ function AnimatedHeroStage() {
       let stage: StageHandle | null = null;
       try {
         const manifest = (await (await fetch("/frames/v1/manifest.json")).json()) as FrameManifest;
-        stage = await createStage(canvas, { manifest, tier: pickTier(window.innerWidth, window.innerHeight), initialProgress: progressRef.current });
+        stage = await createStage(canvas, { manifest, tier: pickTier(window.innerWidth, window.innerHeight, manifest.tiers), initialProgress: progressRef.current });
       } catch {
         // Sem palco (rede, WebGL): o poster e os textos HTML continuam na tela.
       }
@@ -165,7 +165,7 @@ function AnimatedHeroStage() {
         {/* Primeiro frame no HTML: aparece com a página e fica SEMPRE atrás do canvas, que o cobre quando desenha. Nunca o
             escondemos antes disso: esconder deixaria a tela preta enquanto o canvas ainda carrega. */}
         <picture aria-hidden="true">
-          <source media="(max-width: 768px)" srcSet={`/frames/v1/poster-mobile.webp?v=${POSTER_VERSION}`} />
+          <source media="(max-width: 768px) and (orientation: portrait)" srcSet={`/frames/v1/poster-mobile.webp?v=${POSTER_VERSION}`} />
           <img src={`/frames/v1/poster-desktop.webp?v=${POSTER_VERSION}`} alt="" fetchPriority="high" decoding="async" className="hero-poster absolute inset-0 h-full w-full object-cover object-[96%_50%]" />
         </picture>
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />

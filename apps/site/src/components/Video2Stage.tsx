@@ -125,7 +125,7 @@ function AnimatedVideo2Stage() {
       let stage: StageHandle | null = null;
       try {
         const manifest = (await (await fetch("/frames/v2/manifest.json")).json()) as FrameManifest;
-        stage = await createStage(canvas, { manifest, tier: pickTier(window.innerWidth, window.innerHeight), initialProgress: progressRef.current });
+        stage = await createStage(canvas, { manifest, tier: pickTier(window.innerWidth, window.innerHeight, manifest.tiers), initialProgress: progressRef.current });
       } catch {
         // Sem palco (rede, WebGL): o texto HTML e o CTA continuam na tela.
       }
